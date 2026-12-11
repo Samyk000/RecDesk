@@ -87,7 +87,7 @@ function ClientDetailBody({ client }: { client: ClientWithStats }) {
             }
           />
         ) : (
-          <div className="flex max-h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="flex max-h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-raise">
             <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_110px_80px_80px] items-center gap-4 border-b border-border bg-surface px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-fg-muted">
               <span>Job</span>
               <span>Location</span>

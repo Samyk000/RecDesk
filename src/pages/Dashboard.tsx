@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   Briefcase,
@@ -22,7 +22,7 @@ import { EmptyState } from "../components/common/EmptyState";
 import { Button } from "../components/ui/button";
 import { jobPalette, submissionPalette } from "../lib/constants";
 import { getCandidateSubStageLabel } from "../lib/candidateUtils";
-import { cn, nameInitials, timeAgo, titleCase } from "../lib/utils";
+import { cn, nameInitials, timeAgo } from "../lib/utils";
 import { CandidateForm } from "../components/candidates/CandidateForm";
 import { JobFormDialog } from "../components/jobs/JobFormDialog";
 import { ClientForm } from "../components/clients/ClientForm";
@@ -33,7 +33,6 @@ import { useCandidateDrawer } from "../store/candidateDrawer";
 
 export function Dashboard() {
   const { data, isLoading, isError, refetch } = useDashboardStats();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { candidateId: drawerCandidateId } = useCandidateDrawer();
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
@@ -127,7 +126,7 @@ export function Dashboard() {
             <ZoneClock />
 
             {/* 2. Quick Actions Box - Aligned perfectly with Timezones width */}
-            <div className="w-full rounded-xl border border-border/80 bg-surface/80 px-2.5 pt-1.5 pb-2 shadow-2xs backdrop-blur-xs">
+            <div className="w-full rounded-2xl border border-border/80 bg-surface/90 px-2.5 pt-1.5 pb-2 shadow-raise backdrop-blur-xs">
               {/* Centered header label with icon */}
               <div className="mb-1.5 flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
                 <Lightning className="h-3 w-3 text-amber-500" weight="fill" />
@@ -187,7 +186,7 @@ export function Dashboard() {
               key={s.label}
               to={s.to}
               style={{ animationDelay: `${i * 40}ms` }}
-              className="group relative flex items-center justify-between gap-2.5 rounded-xl border border-border bg-surface py-2.5 px-3.5 transition-all duration-200 cursor-pointer hover:-translate-y-0.5 hover:shadow-float hover:border-border-strong animate-stagger active:scale-[0.99]"
+              className="group relative flex items-center justify-between gap-2.5 rounded-2xl border border-border/80 bg-surface py-2.5 px-3.5 shadow-raise transition-all duration-200 cursor-pointer hover:-translate-y-0.5 hover:shadow-float hover:border-border-strong animate-stagger active:scale-[0.99]"
             >
               {/* Left: Icon + Value & Label */}
               <div className="flex items-center gap-3 min-w-0">
@@ -233,26 +232,26 @@ export function Dashboard() {
       ) : (
         <>
           {/* Recent Jobs & Recent Candidates (2 Columns) */}
-          <div className="mt-2.5 grid grid-cols-2 gap-3">
+          <div className="mt-2.5 grid min-h-0 flex-1 grid-cols-2 gap-3.5">
             <Section
               title="Recent jobs"
               to="/jobs"
               empty={<p className="text-[12px] text-fg-subtle">No active jobs yet.</p>}
             >
               {data.recent_jobs.filter((j) => j.status === "active").length === 0 ? (
-                <div className="rounded-xl border border-border bg-surface p-3 text-center text-xs text-fg-subtle">
+                <div className="rounded-2xl border border-border/80 bg-surface p-3 text-center text-xs text-fg-subtle shadow-raise">
                   No active jobs
                 </div>
               ) : (
-                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-2xs">
+                <div className="min-h-0 flex-1 divide-y divide-border/70 overflow-y-auto rounded-2xl border border-border/80 bg-surface shadow-raise scrollbar-thin">
                   {data.recent_jobs
                     .filter((job) => job.status === "active")
-                    .slice(0, 7)
+                    .slice(0, 10)
                     .map((job) => (
                       <Link
                         key={job.id}
                         to={`/jobs/${job.id}`}
-                        className="flex items-center gap-2.5 px-3 py-1.5 transition-all duration-150 hover:bg-surface-hover active:bg-surface-active"
+                        className="flex items-center gap-2.5 px-3.5 py-2 transition-all duration-150 hover:bg-surface-hover active:bg-surface-active"
                       >
                         <span
                           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-transform duration-150 group-hover:scale-105"
@@ -280,17 +279,17 @@ export function Dashboard() {
               empty={<p className="text-[12px] text-fg-subtle">No active candidates yet.</p>}
             >
               {data.recent_candidates.length === 0 ? (
-                <div className="rounded-xl border border-border bg-surface p-3 text-center text-xs text-fg-subtle">
+                <div className="rounded-2xl border border-border/80 bg-surface p-3 text-center text-xs text-fg-subtle shadow-raise">
                   No active candidates
                 </div>
               ) : (
-                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-2xs">
-                  {data.recent_candidates.slice(0, 7).map((cand) => (
+                <div className="min-h-0 flex-1 divide-y divide-border/70 overflow-y-auto rounded-2xl border border-border/80 bg-surface shadow-raise scrollbar-thin">
+                  {data.recent_candidates.slice(0, 10).map((cand) => (
                       <button
                         type="button"
                         key={cand.id}
                         onClick={() => handleOpenCandidate(cand.id)}
-                        className="group flex w-full items-center gap-2.5 px-3 py-1.5 text-left transition-all duration-150 hover:bg-surface-hover active:bg-surface-active cursor-pointer"
+                        className="group flex w-full items-center gap-2.5 px-3.5 py-2 text-left transition-all duration-150 hover:bg-surface-hover active:bg-surface-active cursor-pointer"
                       >
                         <span
                           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-semibold"
@@ -317,70 +316,6 @@ export function Dashboard() {
                     ))}
                 </div>
               )}
-            </Section>
-          </div>
-
-          {/* Full-Width Enhanced Candidate Pipeline Widget */}
-          <div className="mt-2.5">
-            <Section title="Pipeline" to="/candidates">
-              <div className="rounded-xl border border-border bg-surface p-3 shadow-2xs">
-                {/* Sleek, thin distribution bar */}
-                <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-active/60">
-                  {data.candidates_by_status.map((s) => {
-                    const p = submissionPalette(s.status);
-                    const pct = data.total_candidates ? (s.count / data.total_candidates) * 100 : 0;
-                    if (pct === 0) return null;
-                    const displayCount =
-                      s.status === "submitted" && data.external_submissions !== undefined
-                        ? data.external_submissions
-                        : s.status === "interview" && data.interview_candidates !== undefined
-                          ? data.interview_candidates
-                          : s.count;
-                    const pctLabel = `${pct.toFixed(0)}%`;
-                    return (
-                      <div
-                        key={s.status}
-                        className="h-full transition-all duration-300 hover:opacity-80 cursor-pointer first:rounded-l-full last:rounded-r-full"
-                        style={{ width: `${pct}%`, background: p.dot }}
-                        title={`${titleCase(s.status)}: ${displayCount} (${pctLabel})`}
-                        onClick={() => navigate(`/candidates?status=${s.status}`)}
-                      />
-                    );
-                  })}
-                </div>
-
-                {/* Clean, spread-out status legend showing ALL statuses with dot, count, and percent */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-                  {data.candidates_by_status.map((s) => {
-                    const p = submissionPalette(s.status);
-                    const displayCount =
-                      s.status === "submitted" && data.external_submissions !== undefined
-                        ? data.external_submissions
-                        : s.status === "interview" && data.interview_candidates !== undefined
-                          ? data.interview_candidates
-                          : s.count;
-                    const pct = data.total_candidates
-                      ? ((displayCount / data.total_candidates) * 100).toFixed(0)
-                      : "0";
-                    return (
-                      <Link
-                        key={s.status}
-                        to={`/candidates?status=${s.status}`}
-                        className="group flex items-center gap-2 rounded-lg px-2 py-1 text-fg-muted hover:bg-surface-hover hover:text-fg transition-colors cursor-pointer"
-                      >
-                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: p.dot }} />
-                        <span className="font-medium text-fg-subtle group-hover:text-fg transition-colors">
-                          {titleCase(s.status)}
-                        </span>
-                        <span className="font-bold tabular-nums text-fg group-hover:text-primary transition-colors">
-                          {displayCount}
-                        </span>
-                        <span className="text-[11px] text-fg-subtle">({pct}%)</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
             </Section>
           </div>
         </>
@@ -430,8 +365,8 @@ function Section({
   empty?: React.ReactNode;
 }) {
   return (
-    <div>
-      <div className="mb-1 flex items-center justify-between px-1">
+    <div className="flex min-h-0 flex-col">
+      <div className="mb-1.5 flex shrink-0 items-center justify-between px-1">
         <h2 className="font-display text-[13px] font-semibold tracking-tight text-fg">{title}</h2>
         <Link
           to={to}

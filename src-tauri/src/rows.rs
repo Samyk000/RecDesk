@@ -86,12 +86,13 @@ pub fn row_to_job(row: &Row) -> rusqlite::Result<Job> {
     })
 }
 
-// Job + client_name + candidate_count (indices 19, 20 appended after job fields)
+// Job + client_name + candidate_count + placed_count (indices 19, 20, 21 appended after job fields)
 pub fn row_to_job_with_stats(row: &Row) -> rusqlite::Result<JobWithStats> {
     Ok(JobWithStats {
         job: row_to_job(row)?,
         client_name: row.get(19)?,
         candidate_count: row.get(20)?,
+        placed_count: row.get(21)?,
     })
 }
 

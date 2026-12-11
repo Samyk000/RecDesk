@@ -1,13 +1,9 @@
 import { useState } from "react";
 import {
-  Database,
   DownloadSimple,
   FileXls,
   Info,
-  Monitor,
-  Moon,
   ShieldCheck,
-  Sun,
   UploadSimple,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -15,8 +11,6 @@ import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialo
 import { readFile, readTextFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "../store/theme";
-import { useProfile } from "../store/profile";
-import { US_TIME_ZONES } from "../lib/constants";
 import { apiClients, apiData, apiJobs } from "../lib/api";
 import { PageHeader } from "../components/common/PageHeader";
 import { Button } from "../components/ui/button";
@@ -28,31 +22,103 @@ import { ExcelImportPreviewDialog } from "../components/common/ExcelImportPrevie
 import { ConfirmDialog } from "../components/common/ConfirmDialog";
 import type { ExportEnvelope, ThemeMode, ThemeName } from "../types";
 
-const themeOptions: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
+const themeModeCards: { value: ThemeMode; label: string }[] = [
+  { value: "light", label: "Light" },
+  { value: "system", label: "System" },
+  { value: "dark", label: "Dark" },
 ];
 
 const colorThemes: { value: ThemeName; label: string; primary: string; bg: string; darkBg: string }[] = [
-  { value: "blue", label: "Titanium", primary: "#2563eb", bg: "#f8fafc", darkBg: "#08090c" },
-  { value: "teal", label: "Emerald", primary: "#059669", bg: "#f8fafc", darkBg: "#070a09" },
-  { value: "violet", label: "Indigo", primary: "#6366f1", bg: "#f8fafc", darkBg: "#08080d" },
-  { value: "rose", label: "Crimson", primary: "#e11d48", bg: "#fafafa", darkBg: "#0a0809" },
-  { value: "amber", label: "Amber", primary: "#d97706", bg: "#faf8f5", darkBg: "#0a0907" },
-  { value: "slate", label: "Coral", primary: "#ea580c", bg: "#fafafa", darkBg: "#0c0a09" },
+  { value: "blue", label: "Titanium", primary: "#1d4ed8", bg: "#f7f6f2", darkBg: "#141312" },
+  { value: "teal", label: "Emerald", primary: "#047857", bg: "#f6f6f2", darkBg: "#121413" },
+  { value: "violet", label: "Indigo", primary: "#4f46e5", bg: "#f6f5f2", darkBg: "#141316" },
+  { value: "rose", label: "Crimson", primary: "#be123c", bg: "#f7f5f3", darkBg: "#151213" },
+  { value: "amber", label: "Amber", primary: "#92400e", bg: "#f7f4ee", darkBg: "#141210" },
+  { value: "slate", label: "Coral", primary: "#c2410c", bg: "#f7f5f2", darkBg: "#151311" },
 ];
+
+function ThemeThumbnail({ mode, accent }: { mode: ThemeMode; accent: string }) {
+  const lightWindow = (
+    <div className="flex h-full w-full overflow-hidden rounded-[7px] bg-[#f7f6f2] p-1.5 gap-1">
+      <div className="w-[26%] rounded-[4px] bg-[#eae7df] p-1 flex flex-col gap-1">
+        <div className="flex gap-0.5">
+          <span className="h-1 w-1 rounded-full bg-[#e06c65]" />
+          <span className="h-1 w-1 rounded-full bg-[#e5b54f]" />
+          <span className="h-1 w-1 rounded-full bg-[#5cb860]" />
+        </div>
+        <div className="mt-1 h-1 w-full rounded-full bg-[#d2cec4]" />
+        <div className="h-1 w-3/4 rounded-full bg-[#dcd8cf]" />
+        <div className="h-1 w-4/5 rounded-full bg-[#dcd8cf]" />
+      </div>
+      <div className="flex-1 rounded-[4px] bg-white p-1.5 flex flex-col justify-between shadow-2xs">
+        <div className="flex items-center justify-between">
+          <span className="h-1.5 w-6 rounded-full bg-[#d6d3cb]" />
+          <span className="h-2 w-4 rounded-full" style={{ backgroundColor: accent }} />
+        </div>
+        <div className="space-y-1">
+          <div className="h-1.5 w-4/5 rounded-full bg-[#eceae4]" />
+          <div className="h-1.5 w-3/5 rounded-full bg-[#eceae4]" />
+        </div>
+        <div className="h-2.5 w-full rounded-[3px] border border-[#e6e3dc] bg-[#faf9f7]" />
+      </div>
+    </div>
+  );
+
+  const darkWindow = (
+    <div className="flex h-full w-full overflow-hidden rounded-[7px] bg-[#171614] p-1.5 gap-1">
+      <div className="w-[26%] rounded-[4px] bg-[#22211e] p-1 flex flex-col gap-1">
+        <div className="flex gap-0.5">
+          <span className="h-1 w-1 rounded-full bg-[#e06c65]" />
+          <span className="h-1 w-1 rounded-full bg-[#e5b54f]" />
+          <span className="h-1 w-1 rounded-full bg-[#5cb860]" />
+        </div>
+        <div className="mt-1 h-1 w-full rounded-full bg-[#3a3833]" />
+        <div className="h-1 w-3/4 rounded-full bg-[#302e2a]" />
+        <div className="h-1 w-4/5 rounded-full bg-[#302e2a]" />
+      </div>
+      <div className="flex-1 rounded-[4px] bg-[#201f1d] p-1.5 flex flex-col justify-between border border-[#2f2d29]">
+        <div className="flex items-center justify-between">
+          <span className="h-1.5 w-6 rounded-full bg-[#3d3a35]" />
+          <span className="h-2 w-4 rounded-full" style={{ backgroundColor: accent }} />
+        </div>
+        <div className="space-y-1">
+          <div className="h-1.5 w-4/5 rounded-full bg-[#2e2c28]" />
+          <div className="h-1.5 w-3/5 rounded-full bg-[#2e2c28]" />
+        </div>
+        <div className="h-2.5 w-full rounded-[3px] border border-[#32302c] bg-[#181715]" />
+      </div>
+    </div>
+  );
+
+  if (mode === "light") return lightWindow;
+  if (mode === "dark") return darkWindow;
+
+  return (
+    <div className="relative h-full w-full overflow-hidden rounded-[7px]">
+      <div className="absolute inset-0">{lightWindow}</div>
+      <div
+        className="absolute inset-0"
+        style={{ clipPath: "polygon(58% 0, 100% 0, 100% 100%, 38% 100%)" }}
+      >
+        {darkWindow}
+      </div>
+    </div>
+  );
+}
 
 export function Settings() {
   const qc = useQueryClient();
   const { mode, theme, setMode, setTheme } = useTheme();
-  const { timeZones, setTimeZones } = useProfile();
 
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [excelValidation, setExcelValidation] = useState<ExcelImportValidation | null>(null);
-  // JSON backups used to be imported (and erased) with zero confirmation.
   const [pendingJson, setPendingJson] = useState<{ json: string; counts: string } | null>(null);
+
+  const activeAccent =
+    colorThemes.find((c) => c.value === theme)?.primary ?? "#1d4ed8";
+  const isMac =
+    typeof navigator !== "undefined" && navigator.userAgent.toLowerCase().includes("mac");
 
   function invalidateAllDataQueries() {
     qc.invalidateQueries({ queryKey: ["clients"] });
@@ -141,7 +207,6 @@ export function Settings() {
 
       const lower = path.toLowerCase();
       if (lower.endsWith(".xlsx") || lower.endsWith(".xls")) {
-        // Read Excel binary
         const bytes = await readFile(path);
         const [existingClients, existingJobs] = await Promise.all([
           apiClients.list().catch(() => []),
@@ -151,7 +216,6 @@ export function Settings() {
         const validation = parseExcelImport(bytes, existingClients, existingJobs);
         setExcelValidation(validation);
       } else {
-        // Read JSON text, then ask before anything is written
         const json = await readTextFile(path);
         let counts = "unknown number of records";
         try {
@@ -209,256 +273,258 @@ export function Settings() {
   }
 
   return (
-    <div className="px-6 pt-3.5 pb-6">
+    <div className="px-6 pt-3 pb-8">
       <PageHeader
         title="Settings"
-        subtitle="Preferences, workspace personalization, and data backups"
+        subtitle="Workspace appearance, local backups, and shortcuts."
         actions={
           <Tooltip>
             <TooltipTrigger asChild>
-              <div className="flex items-center gap-2 rounded-lg border border-border/80 bg-surface px-3 py-1.5 text-xs text-fg-muted shadow-2xs cursor-help transition-all hover:border-primary/40 hover:bg-surface-hover">
+              <div className="flex items-center gap-2 rounded-full border border-border/80 bg-surface px-3 py-1.5 text-xs text-fg-muted shadow-raise cursor-help transition-colors hover:bg-surface-hover">
                 <Info className="h-3.5 w-3.5 text-primary shrink-0" />
-                <span className="font-semibold text-fg">RecDesk <span className="text-[11px] font-normal text-fg-subtle">v0.1.6</span></span>
+                <span className="font-medium text-fg">
+                  RecDesk <span className="font-normal text-fg-subtle">v0.1.6</span>
+                </span>
                 <span className="text-border-strong">•</span>
-                <span className="text-[11px] text-fg-subtle">100% Offline & Private</span>
+                <span className="inline-flex items-center gap-1 text-[11px] text-fg-subtle">
+                  <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                  100% Offline
+                </span>
               </div>
             </TooltipTrigger>
             <TooltipContent side="bottom" align="end" className="max-w-xs text-xs">
-              Local-first personal recruiting workspace built with Tauri, Rust, SQLite, and React. Everything is stored 100% locally on your machine.
+              Local-first recruiting workspace built with Tauri, Rust, SQLite, and React. All records stay locally on your device.
             </TooltipContent>
           </Tooltip>
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-stretch">
-        {/* Left Column: Preferences & Appearance */}
-        <section className="h-full flex flex-col justify-between rounded-xl border border-border bg-surface p-4.5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
-            <div>
-              <h2 className="font-display flex items-center gap-2 text-[14.5px] font-semibold tracking-tight text-fg">
-                <Sun className="h-4 w-4 text-primary" />
-                Appearance
-              </h2>
-              <p className="mt-0.5 text-xs text-fg-subtle">Interface mode and color themes.</p>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary capitalize">
-              {mode} • {colorThemes.find((c) => c.value === theme)?.label ?? theme}
-            </span>
-          </div>
+      {/* Top Row: Appearance & Data/Backups aligned top-to-top and bottom-to-bottom */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 items-stretch">
+        {/* Left Column: Appearance */}
+        <div className="flex flex-col">
+          <h2 className="mb-2.5 px-1 text-[13px] font-semibold text-fg">
+            Appearance
+          </h2>
+          <section className="flex flex-1 flex-col rounded-2xl border border-border/80 bg-surface shadow-raise divide-y divide-border/60 overflow-hidden">
+            {/* Theme Visual Selector — Centered */}
+            <div className="flex flex-1 flex-col items-center justify-center p-6 text-center space-y-4">
+              <div className="space-y-0.5">
+                <p className="text-[14.5px] font-semibold text-fg">Theme</p>
+                <p className="text-[12.5px] text-fg-subtle">
+                  Choose light, dark, or match your system appearance
+                </p>
+              </div>
 
-          <div className="space-y-4 my-auto py-1">
-            {/* Mode Selector */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">Interface Mode</span>
-              <div className="grid grid-cols-3 gap-1.5">
-                {themeOptions.map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => setMode(opt.value)}
-                    className={cn(
-                      "flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-xs font-medium transition-all duration-150 active:scale-[0.97]",
-                      mode === opt.value
-                        ? "border-primary/50 bg-primary/10 text-fg font-semibold shadow-raise"
-                        : "border-border text-fg-muted hover:bg-surface-hover hover:text-fg",
-                    )}
-                  >
-                    <opt.icon className="h-3.5 w-3.5" />
-                    {opt.label}
-                  </button>
-                ))}
+              <div className="grid grid-cols-3 gap-5 w-full max-w-[440px] mx-auto">
+                {themeModeCards.map((opt) => {
+                  const selected = mode === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setMode(opt.value)}
+                      className="group flex flex-col items-center gap-2.5 cursor-pointer focus:outline-none"
+                    >
+                      <div
+                        className={cn(
+                          "h-[84px] w-full rounded-xl p-1.5 transition-all duration-150 bg-surface-hover/70",
+                          selected
+                            ? "ring-2 ring-primary ring-offset-2 ring-offset-surface shadow-raise"
+                            : "border border-border/80 group-hover:border-border-strong",
+                        )}
+                      >
+                        <ThemeThumbnail mode={opt.value} accent={activeAccent} />
+                      </div>
+                      <span className="flex items-center gap-1.5 text-[13px] font-medium text-fg">
+                        <span
+                          className={cn(
+                            "flex h-4 w-4 items-center justify-center rounded-full border transition-colors",
+                            selected
+                              ? "border-primary bg-primary"
+                              : "border-border-strong bg-surface",
+                          )}
+                        >
+                          {selected && <span className="h-1.5 w-1.5 rounded-full bg-primary-fg" />}
+                        </span>
+                        {opt.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Color Palette */}
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">Accent Palette</span>
-              <div className="grid grid-cols-3 gap-1.5">
-                {colorThemes.map((opt) => (
-                  <button
-                    key={opt.value}
-                    onClick={() => setTheme(opt.value)}
-                    title={`${opt.label} theme`}
-                    className={cn(
-                      "flex h-7.5 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-all duration-150 active:scale-[0.97]",
-                      theme === opt.value
-                        ? "border-primary/50 bg-primary/10 text-fg font-semibold shadow-raise"
-                        : "border-border text-fg-muted hover:bg-surface-hover hover:text-fg",
-                    )}
-                  >
-                    <span
-                      className="relative h-3.5 w-3.5 shrink-0 overflow-hidden rounded-full border border-border-strong shadow-2xs"
-                      style={{
-                        background: `linear-gradient(135deg, ${opt.bg} 50%, ${opt.darkBg} 50%)`,
-                      }}
+            {/* Accent Palette — Centered */}
+            <div className="flex flex-col items-center justify-center gap-3.5 px-6 py-6 text-center">
+              <div className="space-y-0.5">
+                <p className="text-[14.5px] font-semibold text-fg">Accent palette</p>
+                <p className="text-[12.5px] text-fg-subtle">
+                  Subtle accent color for buttons, indicators, and focus states
+                </p>
+              </div>
+              <div className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-surface-hover/75 p-1.5">
+                {colorThemes.map((opt) => {
+                  const selected = theme === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setTheme(opt.value)}
+                      className={cn(
+                        "flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-[12.5px] font-medium transition-all duration-150",
+                        selected
+                          ? "bg-surface text-fg shadow-raise"
+                          : "text-fg-muted hover:text-fg",
+                      )}
                     >
                       <span
-                        className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
-                        style={{ background: opt.primary }}
+                        className="h-3 w-3 rounded-full shrink-0 ring-1 ring-black/10"
+                        style={{ backgroundColor: opt.primary }}
                       />
-                    </span>
-                    <span className="truncate">{opt.label}</span>
-                  </button>
-                ))}
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          </div>
+          </section>
+        </div>
 
-          {/* Dashboard Clock Section */}
-          <div className="border-t border-border/70 pt-2.5 space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-fg">Dashboard Clock</p>
-              <p className="text-[10.5px] text-fg-subtle">US time zones</p>
+        {/* Right Column: Data & Backups */}
+        <div className="flex flex-col">
+          <h2 className="mb-2.5 px-1 text-[13px] font-semibold text-fg">
+            Data &amp; backups
+          </h2>
+          <section className="flex flex-1 flex-col rounded-2xl border border-border/80 bg-surface shadow-raise divide-y divide-border/60 overflow-hidden">
+            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-medium text-fg">Export JSON snapshot</p>
+                <p className="text-[12px] text-fg-subtle">
+                  Full local backup of clients, jobs, and candidates for migration
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0"
+                onClick={exportJsonData}
+                disabled={busy !== null}
+              >
+                <DownloadSimple className="h-3.5 w-3.5" />
+                {busy === "export-json" ? "Exporting…" : "Export JSON"}
+              </Button>
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {US_TIME_ZONES.map((tz) => {
-                const active = timeZones.includes(tz.zone);
-  return (
-                  <button
-                    key={tz.zone}
-                    onClick={() =>
-                      setTimeZones(
-                        active
-                          ? timeZones.filter((z) => z !== tz.zone)
-                          : [...timeZones, tz.zone],
-                      )
-                    }
-                    className={cn(
-                      "flex h-7 cursor-pointer items-center justify-center rounded-md border text-[11px] font-medium transition-all duration-150 active:scale-[0.97]",
-                      active
-                        ? "border-primary/50 bg-primary/10 text-primary font-semibold shadow-raise"
-                        : "border-border text-fg-muted hover:bg-surface-hover hover:text-fg",
-                    )}
-                  >
-                    {tz.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
 
-        {/* Right Column: Data Management */}
-        <section className="h-full flex flex-col justify-between rounded-xl border border-border bg-surface p-4.5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
-            <div>
-              <h2 className="font-display flex items-center gap-2 text-[14.5px] font-semibold tracking-tight text-fg">
-                <Database className="h-4 w-4 text-primary" />
-                Data Management
-              </h2>
-              <p className="mt-0.5 text-xs text-fg-subtle">
-                Local-first private SQLite storage with backup, export, and migration capabilities.
+            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-medium text-fg">Export Excel workbook</p>
+                <p className="text-[12px] text-fg-subtle">
+                  Multi-sheet .xlsx tables ready for reporting and sharing
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0"
+                onClick={exportExcelData}
+                disabled={busy !== null}
+              >
+                <FileXls className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                {busy === "export-excel" ? "Exporting…" : "Export Excel"}
+              </Button>
+            </div>
+
+            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-medium text-fg">Import data file</p>
+                <p className="text-[12px] text-fg-subtle">
+                  Load records from a .json backup or .xlsx spreadsheet
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                className="shrink-0"
+                onClick={handleImportClick}
+                disabled={busy !== null}
+              >
+                <UploadSimple className="h-3.5 w-3.5" />
+                {busy === "import" ? "Reading…" : "Import File"}
+              </Button>
+            </div>
+
+            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-medium text-fg">Sample Excel template</p>
+                <p className="text-[12px] text-fg-subtle">
+                  Pre-formatted spreadsheet structure for bulk candidate imports
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0"
+                onClick={downloadExcelTemplate}
+                disabled={busy !== null}
+              >
+                {busy === "template" ? "Generating…" : "Download"}
+              </Button>
+            </div>
+
+            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-medium text-fg">
+                  Replace existing records on import
+                </p>
+                <p className="text-[12px] text-fg-subtle">
+                  Erase existing database records prior to importing a new file
+                </p>
+              </div>
+              <Switch checked={replace} onCheckedChange={setReplace} />
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* Bottom Row: Keyboard Shortcuts full-width aligned card */}
+      <div className="mt-6">
+        <h2 className="mb-2.5 px-1 text-[13px] font-semibold text-fg">
+          Keyboard shortcuts
+        </h2>
+        <section className="rounded-2xl border border-border/80 bg-surface shadow-raise grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border/60 overflow-hidden">
+          <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+            <div className="min-w-0">
+              <p className="text-[13.5px] font-medium text-fg">Global search</p>
+              <p className="text-[12px] text-fg-subtle">
+                Jump directly to any client, job requisition, or candidate
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              100% Offline & Private
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 my-auto py-1">
-            {/* Export Group */}
-            <div className="flex flex-col justify-between rounded-lg border border-border/70 bg-surface-hover/30 p-3 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
-                  <DownloadSimple className="h-3.5 w-3.5 text-primary" />
-                  Export & Backups
-                </span>
-                <span className="text-[10.5px] text-fg-subtle">Machine & Sheets</span>
-              </div>
-
-              <div className="space-y-2">
-                {/* Export JSON */}
-                <div className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-surface px-3 py-2 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-fg truncate">JSON Snapshot</p>
-                    <p className="text-[11px] text-fg-subtle truncate">Raw backup for migration</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs shrink-0 cursor-pointer"
-                    onClick={exportJsonData}
-                    disabled={busy !== null}
-                  >
-                    {busy === "export-json" ? "Exporting…" : "Export JSON"}
-                  </Button>
-                </div>
-
-                {/* Export Excel */}
-                <div className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-surface px-3 py-2 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-fg truncate">Excel Workbook</p>
-                    <p className="text-[11px] text-fg-subtle truncate">Multi-sheet .xlsx tables</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs shrink-0 cursor-pointer"
-                    onClick={exportExcelData}
-                    disabled={busy !== null}
-                  >
-                    <FileXls className="h-3.5 w-3.5 text-emerald-500 mr-1" />
-                    {busy === "export-excel" ? "Exporting…" : "Export Excel"}
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {/* Import & Template Group */}
-            <div className="flex flex-col justify-between rounded-lg border border-border/70 bg-surface-hover/30 p-3 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
-                  <UploadSimple className="h-3.5 w-3.5 text-primary" />
-                  Import & Templates
-                </span>
-                <span className="text-[10.5px] text-fg-subtle">JSON & Excel</span>
-              </div>
-
-              <div className="space-y-2">
-                {/* Import File */}
-                <div className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-surface px-3 py-2 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-fg truncate">Import Data File</p>
-                    <p className="text-[11px] text-fg-subtle truncate">Load .json or .xlsx file</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    className="h-7 text-xs shrink-0 cursor-pointer"
-                    onClick={handleImportClick}
-                    disabled={busy !== null}
-                  >
-                    {busy === "import" ? "Reading…" : "Import File"}
-                  </Button>
-                </div>
-
-                {/* Sample Template */}
-                <div className="flex items-center justify-between gap-2 rounded-md border border-border/50 bg-surface px-3 py-2 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-fg truncate">Sample Template</p>
-                    <p className="text-[11px] text-fg-subtle truncate">Pre-formatted Excel sheet</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs shrink-0 cursor-pointer"
-                    onClick={downloadExcelTemplate}
-                    disabled={busy !== null}
-                  >
-                    {busy === "template" ? "Generating…" : "Download"}
-                  </Button>
-                </div>
-              </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
+                {isMac ? "⌘" : "Ctrl"}
+              </kbd>
+              <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
+                K
+              </kbd>
             </div>
           </div>
 
-          {/* Bottom Toolbar: Replace on Import toggle */}
-          <div className="flex items-center justify-between gap-4 rounded-lg border border-border/70 bg-surface-hover/20 px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-4 px-5 py-3.5">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-fg">Replace existing records on import</p>
-              <p className="text-[11px] text-fg-subtle">When enabled, existing database records will be erased prior to importing.</p>
+              <p className="text-[13.5px] font-medium text-fg">New job requisition</p>
+              <p className="text-[12px] text-fg-subtle">
+                Open the create job dialog from anywhere in the workspace
+              </p>
             </div>
-            <Switch checked={replace} onCheckedChange={setReplace} />
+            <div className="flex items-center gap-1 shrink-0">
+              <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
+                {isMac ? "⌘" : "Ctrl"}
+              </kbd>
+              <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
+                N
+              </kbd>
+            </div>
           </div>
         </section>
       </div>

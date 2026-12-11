@@ -1,5 +1,13 @@
 import { NavLink } from "react-router-dom";
-import { Building, Briefcase, CalendarBlank, IdentificationCard, SquaresFour, Gear, BookmarksSimple } from "@phosphor-icons/react";
+import {
+  Building,
+  Briefcase,
+  CalendarBlank,
+  IdentificationCard,
+  SquaresFour,
+  Gear,
+  BookmarksSimple,
+} from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 import { SidebarInterviews } from "./SidebarInterviews";
 import { SidebarSubmissions } from "./SidebarSubmissions";
@@ -15,20 +23,24 @@ const navItems = [
 
 export function Sidebar() {
   return (
-    <aside className="flex h-full w-52 shrink-0 flex-col border-r border-border bg-bg-sidebar">
-      {/* Brand Header */}
-      <div className="flex h-12 shrink-0 items-center gap-2.5 border-b border-border px-4">
-        <img src="/app-icon.png" alt="RecDesk Logo" className="h-7 w-7 rounded-lg shadow-sm object-cover" />
-        <div className="leading-tight">
-          <p className="font-display text-[14px] font-bold tracking-tight text-fg">RecDesk</p>
-          <p className="text-[10px] font-medium uppercase tracking-wider text-fg-subtle">
-            Recruiting
+    <aside className="my-2 ml-2 flex h-[calc(100%-1rem)] w-[218px] shrink-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-bg-sidebar shadow-raise">
+      {/* Workspace Identity */}
+      <div className="flex shrink-0 items-center gap-2.5 border-b border-border/60 px-3.5 py-3">
+        <img
+          src="/app-icon.png"
+          alt="RecDesk"
+          className="h-7 w-7 rounded-full object-cover shadow-2xs ring-1 ring-border/70"
+        />
+        <div className="min-w-0 leading-tight">
+          <p className="truncate font-display text-[13.5px] font-semibold tracking-tight text-fg">
+            RecDesk
           </p>
+          <p className="truncate text-[10.5px] text-fg-subtle">Recruiting Desk</p>
         </div>
       </div>
 
-      {/* Main Navigation */}
-      <nav className="shrink-0 space-y-0.5 px-2 pt-3">
+      {/* Primary Navigation */}
+      <nav className="shrink-0 space-y-0.5 px-2.5 pt-1.5">
         {navItems.map((item) => (
           <NavLink
             key={item.to}
@@ -36,63 +48,44 @@ export function Sidebar() {
             end={item.end}
             className={({ isActive }) =>
               cn(
-                "group relative flex items-center gap-2.5 rounded-md px-3 py-2 text-[13.5px] font-medium transition-all duration-150 cursor-pointer",
+                "group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 cursor-pointer",
                 isActive
-                  ? "bg-surface-hover text-fg"
-                  : "text-fg-muted hover:bg-surface-hover/60 hover:text-fg active:bg-surface-active",
+                  ? "bg-surface-hover text-fg font-semibold"
+                  : "text-fg-muted hover:bg-surface-hover/65 hover:text-fg active:bg-surface-active",
               )
             }
           >
-            {({ isActive }) => (
-              <>
-                {isActive && (
-                  <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
-                )}
-                <item.icon className="h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-110" />
-                {item.label}
-              </>
-            )}
+            <item.icon className="h-[17px] w-[17px] shrink-0 text-fg-muted group-hover:text-fg transition-colors" />
+            <span className="truncate">{item.label}</span>
           </NavLink>
         ))}
       </nav>
 
-      {/* Minimal Divider Line below Navigation */}
-      <div className="mx-3 my-2.5 border-t border-border/60" />
+      {/* Activity Group */}
+      <div className="mt-3 px-4 pb-1">
+        <p className="text-[11px] font-medium text-fg-subtle">Activity</p>
+      </div>
 
-      {/* Middle Section: Submissions and Interviews */}
-      <div className="flex-1 overflow-y-auto space-y-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {/* Candidate Submissions Section (Closed by default) */}
+      <div className="flex-1 overflow-y-auto space-y-1.5 px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <SidebarSubmissions />
-
-        {/* Minimal Divider Line */}
-        <div className="mx-3 border-t border-border/40" />
-
-        {/* Upcoming Interviews Section */}
         <SidebarInterviews />
       </div>
 
-      {/* Permanently Anchored Bottom Settings */}
-      <div className="mt-auto shrink-0 border-t border-border/40 p-2">
+      {/* Bottom Settings */}
+      <div className="mt-auto shrink-0 border-t border-border/60 p-2.5">
         <NavLink
           to="/settings"
           className={({ isActive }) =>
             cn(
-              "group relative flex items-center gap-2.5 rounded-md px-3 py-2 text-[13.5px] font-medium transition-all duration-150 cursor-pointer",
+              "group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 cursor-pointer",
               isActive
-                ? "bg-surface-hover text-fg"
-                : "text-fg-muted hover:bg-surface-hover/60 hover:text-fg active:bg-surface-active",
+                ? "bg-surface-hover text-fg font-semibold"
+                : "text-fg-muted hover:bg-surface-hover/65 hover:text-fg active:bg-surface-active",
             )
           }
         >
-          {({ isActive }) => (
-            <>
-              {isActive && (
-                <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
-              )}
-              <Gear className="h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-110" />
-              Settings
-            </>
-          )}
+          <Gear className="h-[17px] w-[17px] shrink-0 text-fg-muted group-hover:text-fg transition-colors" />
+          <span>Settings</span>
         </NavLink>
       </div>
     </aside>

@@ -1,16 +1,19 @@
 import { useState, useEffect } from "react";
 import { Clock } from "@phosphor-icons/react";
 import { useProfile } from "../../store/profile";
+import { US_TIME_ZONES } from "../../lib/constants";
 import { formatZoneTime } from "../../lib/utils";
 import { getZoneMeta } from "../../lib/timezones";
 import { ZoneDirectoryPopover } from "./ZoneDirectoryPopover";
 
+const DEFAULT_ZONES = US_TIME_ZONES.map((z) => z.zone);
+
 export function ZoneClock() {
-  const timeZones = useProfile((s) => s.timeZones);
+  const storedZones = useProfile((s) => s.timeZones);
+  const timeZones = storedZones.length > 0 ? storedZones : DEFAULT_ZONES;
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    if (timeZones.length === 0) return;
     let id: number;
     const schedule = () => {
       const now = new Date();
@@ -23,9 +26,7 @@ export function ZoneClock() {
     };
     schedule();
     return () => clearTimeout(id);
-  }, [timeZones.length]);
-
-  if (timeZones.length === 0) return null;
+  }, []);
 
   return (
     <div className="flex w-full items-center justify-between rounded-xl border border-border/80 bg-surface/80 px-2 py-1 text-xs font-medium tabular-nums text-fg-muted shadow-2xs backdrop-blur-xs">

@@ -118,9 +118,18 @@ pub fn update_client(
     Ok(client)
 }
 
-#[tauri::command]
-pub fn delete_client(state: State<'_, AppState>, id: String) -> AppResult<()> {
-    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
+pub fn delete_client_in(conn: &rusqlite::Connection, id: &str) -> AppResult<()> {
+    let placed_count: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM candidates c JOIN jobs j ON c.job_id = j.id WHERE j.client_id = ?1 AND c.submission_status = 'placed'",
+        params![id],
+        |r| r.get(0),
+    )?;
+    if placed_count > 0 {
+        return Err(AppError::Msg(
+            "Cannot delete this client because one or more of its jobs have placed candidates."
+                .to_string(),
+        ));
+    }
     let ts = now();
     // Candidates are preserved as unassigned when their client (and thus jobs) are deleted
     conn.execute(
@@ -129,4 +138,10 @@ pub fn delete_client(state: State<'_, AppState>, id: String) -> AppResult<()> {
     )?;
     conn.execute("DELETE FROM clients WHERE id = ?1", params![id])?;
     Ok(())
+}
+
+#[tauri::command]
+pub fn delete_client(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
+    delete_client_in(&conn, &id)
 }

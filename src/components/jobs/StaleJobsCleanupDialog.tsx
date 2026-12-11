@@ -64,9 +64,14 @@ export function StaleJobsCleanupDialog({ open, onOpenChange, jobs }: Props) {
   function handleDelete() {
     if (selectedIds.size === 0) return;
 
-    // Safety safeguard: Filter out any job that gained candidates in a race condition
+    // Safety safeguard: Filter out any job that gained candidates or placements
     const safeIdsToDelete = jobs
-      .filter((j) => selectedIds.has(j.id) && (j.candidate_count ?? 0) === 0)
+      .filter(
+        (j) =>
+          selectedIds.has(j.id) &&
+          (j.candidate_count ?? 0) === 0 &&
+          (j.placed_count ?? 0) === 0,
+      )
       .map((j) => j.id);
 
     if (safeIdsToDelete.length === 0) {
@@ -110,7 +115,7 @@ export function StaleJobsCleanupDialog({ open, onOpenChange, jobs }: Props) {
         <div className="mx-6 mb-3 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-1.5 text-xs text-fg-muted">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-amber-500" weight="fill" />
           <span className="text-[11.5px]">
-            Jobs with candidates are protected and excluded.
+            Jobs with candidates or placed roles are permanently protected and excluded.
           </span>
         </div>
 

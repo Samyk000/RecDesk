@@ -799,7 +799,7 @@ function SubmissionDetailsBody({
                           value={val}
                           onChange={(e) => handleValueChange(r.id, r.key, e.target.value)}
                           placeholder={placeholder}
-                          className="w-full min-h-[32px] resize-y rounded border border-border-strong bg-surface px-2 py-1 text-[11.5px] leading-relaxed text-fg placeholder:text-fg-subtle outline-none transition-colors hover:border-fg-subtle focus:border-primary focus:ring-2 focus:ring-primary/25"
+                          className="w-full min-h-[32px] resize-y rounded-md border border-border bg-surface px-2 py-1 text-[11.5px] leading-relaxed text-fg placeholder:text-fg-subtle outline-none transition-colors hover:border-border-strong focus:border-primary focus:ring-2 focus:ring-primary/20"
                         />
                       ) : (
                         <input
@@ -807,7 +807,7 @@ function SubmissionDetailsBody({
                           value={val}
                           onChange={(e) => handleValueChange(r.id, r.key, e.target.value)}
                           placeholder={placeholder}
-                          className="h-7.5 w-full min-w-0 rounded border border-border-strong bg-surface px-2 text-[11.5px] text-fg placeholder:text-fg-subtle outline-none transition-colors hover:border-fg-subtle focus:border-primary focus:ring-2 focus:ring-primary/25"
+                          className="h-7.5 w-full min-w-0 rounded-md border border-border bg-surface px-2 text-[11.5px] text-fg placeholder:text-fg-subtle outline-none transition-colors hover:border-border-strong focus:border-primary focus:ring-2 focus:ring-primary/20"
                         />
                       )}
 
@@ -816,7 +816,7 @@ function SubmissionDetailsBody({
                           <DropdownMenuTrigger asChild>
                             <button
                               type="button"
-                              className="flex h-7.5 w-7 shrink-0 items-center justify-center rounded border border-border-strong bg-surface text-fg-subtle hover:border-fg-subtle hover:bg-surface-hover hover:text-fg transition-colors cursor-pointer"
+                              className="flex h-7.5 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-fg-subtle hover:border-border-strong hover:bg-surface-hover hover:text-fg transition-colors cursor-pointer"
                               title="Choose preset option"
                             >
                               <CaretDown className="h-3 w-3" />

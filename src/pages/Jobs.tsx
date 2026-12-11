@@ -66,6 +66,15 @@ export function Jobs() {
   );
   const bulkUpdate = useBulkUpdateJobs();
   const bulkDelete = useBulkDeleteJobs();
+  const selectedJobs = useMemo(
+    () => sortedJobs.filter((j) => selection.selected.has(j.id)),
+    [sortedJobs, selection.selected],
+  );
+  const deletableIds = useMemo(
+    () => selectedJobs.filter((j) => (j.placed_count ?? 0) === 0).map((j) => j.id),
+    [selectedJobs],
+  );
+  const protectedCount = selectedJobs.length - deletableIds.length;
 
   function handleBulkStatus(nextStatus: string) {
     if (!selection.selected.size) return;
@@ -83,11 +92,14 @@ export function Jobs() {
   }
 
   function handleBulkDelete() {
-    if (!selection.selected.size) return;
-    const ids = Array.from(selection.selected);
-    bulkDelete.mutate(ids, {
+    if (!deletableIds.length) return;
+    bulkDelete.mutate(deletableIds, {
       onSuccess: () => {
-        toast.success(`Deleted ${ids.length} job(s)`);
+        toast.success(
+          protectedCount > 0
+            ? `Deleted ${deletableIds.length} job(s); kept ${protectedCount} placed role(s) intact`
+            : `Deleted ${deletableIds.length} job(s)`,
+        );
         selection.clear();
         setBulkDeleteOpen(false);
       },
@@ -219,7 +231,7 @@ export function Jobs() {
                 </div>
               </div>
               <p className="mt-2 text-[10px] text-fg-subtle border-t border-border/50 pt-1.5 font-medium">
-                Any candidate submission or job update resets the lifecycle timer.
+                Any candidate submission or job update resets the lifecycle timer. Roles with placed candidates are permanently protected from deletion.
               </p>
             </TooltipContent>
           </Tooltip>
@@ -261,9 +273,16 @@ export function Jobs() {
           <Button
             size="sm"
             variant="ghost"
+            disabled={deletableIds.length === 0}
             onClick={() => setBulkDeleteOpen(true)}
-            className="h-7 text-xs text-red-500 hover:bg-red-500/10 hover:text-red-500 cursor-pointer"
-            title="Delete selected jobs"
+            className="h-7 text-xs text-red-500 hover:bg-red-500/10 hover:text-red-500 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            title={
+              deletableIds.length === 0
+                ? "Protected: selected jobs have placed candidates and cannot be deleted"
+                : protectedCount > 0
+                  ? `Delete ${deletableIds.length} job(s) (${protectedCount} placed role(s) protected)`
+                  : "Delete selected jobs"
+            }
           >
             <Trash className="h-3.5 w-3.5 mr-1" />
             Delete
@@ -298,7 +317,7 @@ export function Jobs() {
             }
           />
         ) : (
-          <div className="flex max-h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-2xs">
+          <div className="flex max-h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-raise">
             <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
               <table className="w-full text-sm">
                 <thead>
@@ -438,7 +457,11 @@ export function Jobs() {
           open={bulkDeleteOpen}
           onOpenChange={setBulkDeleteOpen}
           title="Delete jobs"
-          description={`Are you sure you want to delete ${selection.selected.size} job(s) and their associated candidates? This action cannot be undone.`}
+          description={
+            protectedCount > 0
+              ? `Delete ${deletableIds.length} selected job(s)? ${protectedCount} job(s) with placed candidates will be kept intact. Linked candidates on deleted jobs will be preserved as unassigned.`
+              : `Delete ${deletableIds.length} selected job(s)? Linked candidates will be preserved as unassigned. This action cannot be undone.`
+          }
           confirmLabel="Delete"
           destructive
           onConfirm={handleBulkDelete}

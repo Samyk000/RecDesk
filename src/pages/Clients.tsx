@@ -92,7 +92,7 @@ export function Clients() {
             }
           />
         ) : (
-          <div ref={flipRef} className="flex max-h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-surface">
+          <div ref={flipRef} className="flex max-h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-raise">
             <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
               <table className="w-full border-collapse">
                 <thead>

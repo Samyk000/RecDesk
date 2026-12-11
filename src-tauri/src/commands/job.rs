@@ -14,7 +14,8 @@ pub const JOB_SELECT: &str = r#"
          j.screening_questions, j.notes, j.created_at, j.updated_at, j.closed_at, j.sort_order,
          j.bill_rate, j.pay_rate,
          c.name,
-         (SELECT COUNT(*) FROM candidates ca WHERE ca.job_id = j.id)
+         (SELECT COUNT(*) FROM candidates ca WHERE ca.job_id = j.id),
+         (SELECT COUNT(*) FROM candidates ca WHERE ca.job_id = j.id AND ca.submission_status = 'placed')
   FROM jobs j JOIN clients c ON c.id = j.client_id
 "#;
 
@@ -274,9 +275,18 @@ pub fn update_job_in(
     fetch_job(conn, id)
 }
 
-#[tauri::command]
-pub fn delete_job(state: State<'_, AppState>, id: String) -> AppResult<()> {
-    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
+pub fn delete_job_in(conn: &rusqlite::Connection, id: &str) -> AppResult<()> {
+    let placed_count: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM candidates WHERE job_id = ?1 AND submission_status = 'placed'",
+        params![id],
+        |r| r.get(0),
+    )?;
+    if placed_count > 0 {
+        return Err(AppError::Msg(
+            "Cannot delete a job with placed candidates. Placed roles are kept for the record."
+                .to_string(),
+        ));
+    }
     let ts = now();
     // Candidates are preserved as unassigned when their job is deleted
     conn.execute(
@@ -285,6 +295,12 @@ pub fn delete_job(state: State<'_, AppState>, id: String) -> AppResult<()> {
     )?;
     conn.execute("DELETE FROM jobs WHERE id = ?1", params![id])?;
     Ok(())
+}
+
+#[tauri::command]
+pub fn delete_job(state: State<'_, AppState>, id: String) -> AppResult<()> {
+    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
+    delete_job_in(&conn, &id)
 }
 
 #[tauri::command]
@@ -317,17 +333,43 @@ pub fn bulk_update_jobs(
     Ok(())
 }
 
-#[tauri::command]
-pub fn delete_jobs(state: State<'_, AppState>, ids: Vec<String>) -> AppResult<usize> {
-    let mut conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
+pub fn delete_jobs_in(conn: &mut rusqlite::Connection, ids: &[String]) -> AppResult<usize> {
     if ids.is_empty() {
         return Ok(0);
     }
     let ts = now();
     let tx = conn.transaction()?;
 
-    // Candidates are preserved as unassigned when jobs are deleted
+    // Never delete jobs on which one or more candidates have been placed
+    let mut protected = std::collections::HashSet::new();
     for chunk in ids.chunks(500) {
+        let placeholders: Vec<String> = chunk.iter().map(|_| "?".to_string()).collect();
+        let sql = format!(
+            "SELECT DISTINCT job_id FROM candidates WHERE submission_status = 'placed' AND job_id IN ({})",
+            placeholders.join(",")
+        );
+        let p: Vec<&dyn rusqlite::types::ToSql> =
+            chunk.iter().map(|id| id as &dyn rusqlite::types::ToSql).collect();
+        let mut stmt = tx.prepare(&sql)?;
+        let rows = stmt.query_map(rusqlite::params_from_iter(p), |r| r.get::<_, String>(0))?;
+        for r in rows {
+            protected.insert(r?);
+        }
+    }
+
+    let deletable_ids: Vec<String> = ids
+        .iter()
+        .filter(|id| !protected.contains(*id))
+        .cloned()
+        .collect();
+    if deletable_ids.is_empty() {
+        return Err(AppError::Msg(
+            "Selected job(s) have placed candidates and cannot be deleted.".to_string(),
+        ));
+    }
+
+    // Candidates are preserved as unassigned when unprotected jobs are deleted
+    for chunk in deletable_ids.chunks(500) {
         let placeholders: Vec<String> = chunk.iter().map(|_| "?".to_string()).collect();
         let sql = format!(
             "UPDATE candidates SET job_id = NULL, last_updated = ?1 WHERE job_id IN ({})",
@@ -341,7 +383,7 @@ pub fn delete_jobs(state: State<'_, AppState>, ids: Vec<String>) -> AppResult<us
     }
 
     let mut total_affected = 0;
-    for chunk in ids.chunks(500) {
+    for chunk in deletable_ids.chunks(500) {
         let placeholders: Vec<String> = chunk.iter().map(|_| "?".to_string()).collect();
         let sql = format!(
             "DELETE FROM jobs WHERE id IN ({})",
@@ -357,6 +399,12 @@ pub fn delete_jobs(state: State<'_, AppState>, ids: Vec<String>) -> AppResult<us
     tx.commit()?;
 
     Ok(total_affected)
+}
+
+#[tauri::command]
+pub fn delete_jobs(state: State<'_, AppState>, ids: Vec<String>) -> AppResult<usize> {
+    let mut conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
+    delete_jobs_in(&mut conn, &ids)
 }
 
 #[tauri::command]

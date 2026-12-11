@@ -70,6 +70,7 @@ export interface JobInput {
 
 export interface JobWithStats extends Job {
   candidate_count: number;
+  placed_count?: number;
   client_name: string;
 }
 

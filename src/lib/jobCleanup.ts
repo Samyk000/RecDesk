@@ -7,8 +7,8 @@ export const STALE_JOB_THRESHOLD_MS = STALE_JOB_THRESHOLD_DAYS * 24 * 60 * 60 * 
  * Returns true if a job has strictly 0 candidates and was created at least 10 days ago.
  */
 export function isJobStaleZeroCandidate(job: JobWithStats, now = Date.now()): boolean {
-  // Strict 0-candidate mandate: even 1 candidate excludes the job completely
-  if ((job.candidate_count ?? 0) > 0) {
+  // Strict 0-candidate & 0-placement mandate: any candidate or placed role excludes the job
+  if ((job.candidate_count ?? 0) > 0 || (job.placed_count ?? 0) > 0) {
     return false;
   }
 

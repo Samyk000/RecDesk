@@ -83,5 +83,7 @@ pub struct JobWithStats {
     #[serde(flatten)]
     pub job: Job,
     pub candidate_count: i64,
+    #[serde(default)]
+    pub placed_count: i64,
     pub client_name: String,
 }

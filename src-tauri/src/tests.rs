@@ -1703,6 +1703,140 @@ Built high-throughput data platforms with Snowplow, Airbyte, and ClickHouse.
         let active_jobs: i64 = conn.query_row("SELECT COUNT(*) FROM jobs WHERE status = 'active'", [], |r| r.get(0)).unwrap();
         assert_eq!(active_jobs, 5);
     }
+
+    fn seed_job_with_candidate(
+        conn: &rusqlite::Connection,
+        client_id: &str,
+        req_id: &str,
+        submission_status: &str,
+    ) -> (String, String) {
+        let jid = new_id();
+        let cand_id = new_id();
+        let ts = now();
+        conn.execute(
+            "INSERT INTO jobs (id, client_id, job_id, title, status, boolean_strings, screening_questions, created_at, updated_at)
+             VALUES (?1, ?2, ?3, 'Role Title', 'closed', '[]', '[]', ?4, ?4)",
+            params![jid, client_id, req_id, ts],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO candidates (id, job_id, name, submission_status, candidate_status, date_added, last_updated)
+             VALUES (?1, ?2, 'Test Candidate', ?3, 'active', ?4, ?4)",
+            params![cand_id, jid, submission_status, ts],
+        )
+        .unwrap();
+        (jid, cand_id)
+    }
+
+    fn seed_client(conn: &rusqlite::Connection, name: &str) -> String {
+        let cid = new_id();
+        let ts = now();
+        conn.execute(
+            "INSERT INTO clients (id, name, company, email, hiring_manager, address, notes, created_at, updated_at)
+             VALUES (?1, ?2, NULL, NULL, NULL, NULL, NULL, ?3, ?3)",
+            params![cid, name, ts],
+        )
+        .unwrap();
+        cid
+    }
+
+    #[test]
+    fn delete_job_blocks_job_with_placed_candidate() {
+        let conn = test_conn();
+        let cid = seed_client(&conn, "Acme");
+        let (placed_jid, placed_cand_id) = seed_job_with_candidate(&conn, &cid, "REQ-P1", "placed");
+        let (open_jid, open_cand_id) = seed_job_with_candidate(&conn, &cid, "REQ-O1", "submitted");
+
+        let stats: crate::models::JobWithStats = conn
+            .query_row(
+                &format!("{} WHERE j.id = ?1", crate::commands::job::JOB_SELECT),
+                params![&placed_jid],
+                crate::rows::row_to_job_with_stats,
+            )
+            .unwrap();
+        assert_eq!(stats.placed_count, 1);
+
+        let err = crate::commands::job::delete_job_in(&conn, &placed_jid).unwrap_err();
+        assert!(err.to_string().contains("placed"));
+
+        // Placed job and candidate link must remain intact
+        let job_exists: i64 = conn
+            .query_row("SELECT COUNT(*) FROM jobs WHERE id = ?1", params![&placed_jid], |r| r.get(0))
+            .unwrap();
+        let cand_job: Option<String> = conn
+            .query_row("SELECT job_id FROM candidates WHERE id = ?1", params![&placed_cand_id], |r| r.get(0))
+            .unwrap();
+        assert_eq!(job_exists, 1);
+        assert_eq!(cand_job.as_deref(), Some(placed_jid.as_str()));
+
+        // Unplaced job can still be deleted and candidate becomes unassigned
+        crate::commands::job::delete_job_in(&conn, &open_jid).unwrap();
+        let open_job_exists: i64 = conn
+            .query_row("SELECT COUNT(*) FROM jobs WHERE id = ?1", params![&open_jid], |r| r.get(0))
+            .unwrap();
+        let open_cand_job: Option<String> = conn
+            .query_row("SELECT job_id FROM candidates WHERE id = ?1", params![&open_cand_id], |r| r.get(0))
+            .unwrap();
+        assert_eq!(open_job_exists, 0);
+        assert_eq!(open_cand_job, None);
+    }
+
+    #[test]
+    fn delete_jobs_skips_jobs_with_placed_candidates() {
+        let mut conn = test_conn();
+        let cid = seed_client(&conn, "Acme");
+        let (placed_jid, placed_cand_id) = seed_job_with_candidate(&conn, &cid, "REQ-P2", "placed");
+        let (sub_jid, sub_cand_id) = seed_job_with_candidate(&conn, &cid, "REQ-S2", "interview");
+
+        // All-protected selection returns error and leaves job intact
+        let err = crate::commands::job::delete_jobs_in(&mut conn, std::slice::from_ref(&placed_jid))
+            .unwrap_err();
+        assert!(err.to_string().contains("placed"));
+
+        // Mixed selection deletes only the unprotected job and preserves the placed job
+        let deleted = crate::commands::job::delete_jobs_in(
+            &mut conn,
+            &[placed_jid.clone(), sub_jid.clone()],
+        )
+        .unwrap();
+        assert_eq!(deleted, 1);
+
+        let placed_exists: i64 = conn
+            .query_row("SELECT COUNT(*) FROM jobs WHERE id = ?1", params![&placed_jid], |r| r.get(0))
+            .unwrap();
+        let placed_cand_job: Option<String> = conn
+            .query_row("SELECT job_id FROM candidates WHERE id = ?1", params![&placed_cand_id], |r| r.get(0))
+            .unwrap();
+        let sub_exists: i64 = conn
+            .query_row("SELECT COUNT(*) FROM jobs WHERE id = ?1", params![&sub_jid], |r| r.get(0))
+            .unwrap();
+        let sub_cand_job: Option<String> = conn
+            .query_row("SELECT job_id FROM candidates WHERE id = ?1", params![&sub_cand_id], |r| r.get(0))
+            .unwrap();
+        assert_eq!(placed_exists, 1);
+        assert_eq!(placed_cand_job.as_deref(), Some(placed_jid.as_str()));
+        assert_eq!(sub_exists, 0);
+        assert_eq!(sub_cand_job, None);
+    }
+
+    #[test]
+    fn delete_client_blocks_when_job_has_placed_candidate() {
+        let conn = test_conn();
+        let cid = seed_client(&conn, "Acme");
+        let (placed_jid, _) = seed_job_with_candidate(&conn, &cid, "REQ-P3", "placed");
+
+        let err = crate::commands::client::delete_client_in(&conn, &cid).unwrap_err();
+        assert!(err.to_string().contains("placed"));
+
+        let client_exists: i64 = conn
+            .query_row("SELECT COUNT(*) FROM clients WHERE id = ?1", params![&cid], |r| r.get(0))
+            .unwrap();
+        let job_exists: i64 = conn
+            .query_row("SELECT COUNT(*) FROM jobs WHERE id = ?1", params![&placed_jid], |r| r.get(0))
+            .unwrap();
+        assert_eq!(client_exists, 1);
+        assert_eq!(job_exists, 1);
+    }
 }
 
 

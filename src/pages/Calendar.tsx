@@ -458,7 +458,7 @@ export function Calendar() {
       {/* Main Body: Calendar Grid (Left) + Selected Day Event Details (Right) */}
       <div className="flex flex-1 gap-3.5 overflow-hidden min-h-0">
         {/* Left: 7-Column Month Calendar Grid */}
-        <div className="flex flex-[1.4] flex-col rounded-xl border border-border bg-surface overflow-hidden shadow-2xs">
+        <div className="flex flex-[1.4] flex-col rounded-2xl border border-border/80 bg-surface overflow-hidden shadow-raise">
           {/* Weekday Headers */}
           <div className="grid grid-cols-7 border-b border-border bg-surface-active/40 text-center text-[11px] font-semibold text-fg-subtle py-1.5">
             {WEEKDAY_NAMES.map((w) => (
@@ -665,7 +665,7 @@ export function Calendar() {
         </div>
 
         {/* Right: Selected Day Events Table / Drawer */}
-        <div className="flex flex-1 flex-col rounded-xl border border-border bg-surface overflow-hidden shadow-2xs">
+        <div className="flex flex-1 flex-col rounded-2xl border border-border/80 bg-surface overflow-hidden shadow-raise">
           {/* Right Header */}
           <div className="flex shrink-0 items-center justify-between border-b border-border px-3.5 py-2 bg-surface-active/30">
             <div>

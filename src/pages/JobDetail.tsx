@@ -15,6 +15,7 @@ import { StatusBadge } from "../components/common/StatusBadge";
 import { ConfirmDialog } from "../components/common/ConfirmDialog";
 import { JobFormDialog } from "../components/jobs/JobFormDialog";
 import { Button } from "../components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import {
   DropdownMenu,
@@ -27,7 +28,7 @@ import { OverviewTab } from "../components/jobs/tabs/OverviewTab";
 import { PitchScreeningTab } from "../components/jobs/tabs/PitchScreeningTab";
 import { CandidatesTab } from "../components/jobs/tabs/CandidatesTab";
 import { JOB_STATUSES, jobPalette } from "../lib/constants";
-import { titleCase, formatDateAbbr } from "../lib/utils";
+import { errorMessage, titleCase, formatDateAbbr } from "../lib/utils";
 import { toast } from "sonner";
 import type { Job } from "../types";
 import { useUpdateJob } from "../hooks/useQueries";
@@ -55,14 +56,16 @@ export function JobDetail() {
       <PageLoader label="Loading job…" />
     );
   const currentJob = job;
+  const hasPlacedCandidates = (currentJob.placed_count ?? 0) > 0;
 
   async function handleDelete() {
+    if (hasPlacedCandidates) return;
     try {
       await deleteJob.mutateAsync(currentJob.id);
       toast.success("Job deleted");
       navigate("/jobs");
-    } catch {
-      toast.error("Failed to delete job");
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -125,15 +128,31 @@ export function JobDetail() {
             <PencilSimple className="h-4 w-4" />
             Edit
           </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => setDeleteOpen(true)}
-            title="Delete job"
-            className="text-fg-subtle hover:text-red-500 hover:bg-red-500/10 cursor-pointer transition-colors"
-          >
-            <Trash className="h-4 w-4" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex">
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  disabled={hasPlacedCandidates}
+                  onClick={() => setDeleteOpen(true)}
+                  title={
+                    hasPlacedCandidates
+                      ? "Protected: jobs with placed candidates cannot be deleted"
+                      : "Delete job"
+                  }
+                  className="text-fg-subtle hover:text-red-500 hover:bg-red-500/10 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-fg-subtle"
+                >
+                  <Trash className="h-4 w-4" />
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="text-xs">
+              {hasPlacedCandidates
+                ? "Protected: jobs with placed candidates cannot be deleted."
+                : "Delete job"}
+            </TooltipContent>
+          </Tooltip>
         </div>
       </div>
 
@@ -172,7 +191,11 @@ export function JobDetail() {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Delete job"
-        description={`Delete "${job.title}"? All ${job.candidate_count} candidate record(s) will be removed. This cannot be undone.`}
+        description={`Delete "${job.title}"? ${
+          job.candidate_count > 0
+            ? `Linked candidate record(s) (${job.candidate_count}) will be preserved as unassigned.`
+            : "No candidates are linked to this job."
+        } This cannot be undone.`}
         confirmLabel="Delete"
         destructive
         loading={deleteJob.isPending}

@@ -64,13 +64,13 @@ export function AppLayout() {
 
   return (
     <TooltipProvider delayDuration={250}>
-      <div className="flex h-full overflow-hidden">
+      <div className="flex h-full overflow-hidden bg-bg">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Header onSearch={() => setSearchOpen(true)} />
           <main
             className={cn(
-              "min-h-0 flex-1 pl-1",
+              "min-h-0 flex-1",
               isDashboard ? "overflow-hidden" : "overflow-y-auto scrollbar-thin"
             )}
           >
