@@ -167,10 +167,16 @@ export function useCandidates(jobId?: string, status?: string, search?: string) 
   });
 }
 
-export function useCandidatesWithJob(search?: string, status?: string) {
+export function useCandidatesWithJob(
+  search?: string,
+  status?: string,
+  sortBy?: string,
+  sortDir?: string,
+) {
   return useQuery({
-    queryKey: ["candidatesWithJob", search ?? "", status ?? ""],
-    queryFn: () => apiCandidates.withJob(undefined, search, status),
+    queryKey: ["candidatesWithJob", search ?? "", status ?? "", sortBy ?? "", sortDir ?? ""],
+    queryFn: () =>
+      apiCandidates.withJob(undefined, search, status, undefined, undefined, sortBy, sortDir),
   });
 }
 

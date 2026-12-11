@@ -1837,6 +1837,212 @@ Built high-throughput data platforms with Snowplow, Airbyte, and ClickHouse.
         assert_eq!(client_exists, 1);
         assert_eq!(job_exists, 1);
     }
+
+    #[test]
+    fn pipeline_non_placed_query_includes_all_except_placed_and_searches_phone_and_client() {
+        let conn = test_conn();
+        let cid = seed_client(&conn, "Globex Financial");
+        let jid = new_id();
+        let ts = now();
+        conn.execute(
+            "INSERT INTO jobs (id, client_id, job_id, title, status, boolean_strings, screening_questions, created_at, updated_at)
+             VALUES (?1, ?2, 'REQ-FIN1', 'Senior Controller', 'active', '[]', '[]', ?3, ?3)",
+            params![jid, cid, ts],
+        )
+        .unwrap();
+
+        let statuses = [
+            "sourced",
+            "in_touch",
+            "pipeline",
+            "submitted",
+            "interview",
+            "rejected",
+            "not_interested",
+            "placed",
+        ];
+        for (idx, st) in statuses.iter().enumerate() {
+            let cand_id = new_id();
+            let details = if *st == "sourced" {
+                r#"[{"key":"skills","value":"[\"SAP FICO\",\"BlackLine\",\"Python\",\"AWS\"]"}]"#
+            } else {
+                "{}"
+            };
+            conn.execute(
+                "INSERT INTO candidates (id, job_id, name, phone, submission_status, candidate_status, submission_details, date_added, last_updated)
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'active', ?6, ?7, ?7)",
+                params![
+                    cand_id,
+                    jid,
+                    format!("Cand_{st}"),
+                    format!("555-880{idx}"),
+                    *st,
+                    details,
+                    ts
+                ],
+            )
+            .unwrap();
+        }
+
+        let rows = crate::commands::candidate::get_candidates_with_job_in(
+            &conn,
+            None,
+            Some("non_placed"),
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(rows.len(), 7);
+        assert!(!rows.iter().any(|r| r.candidate.submission_status == "placed"));
+
+        // Search by client name, phone, and extracted skill
+        let by_client = crate::commands::candidate::get_candidates_with_job_in(
+            &conn,
+            None,
+            Some("non_placed"),
+            Some("Globex Financial"),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(by_client.len(), 7);
+
+        let by_phone = crate::commands::candidate::get_candidates_with_job_in(
+            &conn,
+            None,
+            Some("non_placed"),
+            Some("555-8803"),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(by_phone.len(), 1);
+        assert_eq!(by_phone[0].candidate.submission_status, "submitted");
+
+        let by_skill = crate::commands::candidate::get_candidates_with_job_in(
+            &conn,
+            None,
+            Some("non_placed"),
+            Some("SAP FICO"),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(by_skill.len(), 1);
+        assert_eq!(by_skill[0].candidate.name, "Cand_sourced");
+
+        // Multi-skill search regardless of order or commas ("AWS, Python" / "BlackLine Python")
+        let multi_skill_comma = crate::commands::candidate::get_candidates_with_job_in(
+            &conn,
+            None,
+            Some("non_placed"),
+            Some("AWS, Python"),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(multi_skill_comma.len(), 1);
+        assert_eq!(multi_skill_comma[0].candidate.name, "Cand_sourced");
+
+        let multi_skill_spaces = crate::commands::candidate::get_candidates_with_job_in(
+            &conn,
+            None,
+            Some("non_placed"),
+            Some("BlackLine Python"),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(multi_skill_spaces.len(), 1);
+        assert_eq!(multi_skill_spaces[0].candidate.name, "Cand_sourced");
+    }
+
+    #[test]
+    fn non_it_functional_skills_and_false_positive_elimination() {
+        // 1. Finance / Accounting resume
+        let finance_resume = r#"
+Jordan Mercer
+Senior Accounting Manager
+jordan@mercerfin.com
+Summary:
+Led quarter-end close using SAP FICO, BlackLine, Oracle Financials, GAAP, and FP&A.
+Built executive financial models in Microsoft Excel and QuickBooks.
+"#;
+        let fin = crate::commands::ai::extract_profile_from_text(finance_resume, None, &[]);
+        assert_eq!(fin.current_role.as_deref(), Some("Senior Accounting Manager"));
+        assert!(fin.skills.contains(&"SAP FICO".to_string()));
+        assert!(fin.skills.contains(&"BlackLine".to_string()));
+        assert!(fin.skills.contains(&"Oracle Financials".to_string()));
+        assert!(fin.skills.contains(&"GAAP".to_string()));
+        assert!(fin.skills.contains(&"FP&A".to_string()));
+        assert!(fin.skills.contains(&"Excel".to_string()));
+        assert!(fin.skills.contains(&"QuickBooks".to_string()));
+
+        // 2. HR / Recruiting & Healthcare tools
+        let hr_health_resume = r#"
+Taylor Brooks
+Clinical Recruiter
+taylor@medtalent.com
+Technical Skills: Greenhouse, Lever, LinkedIn Recruiter, Workday, Epic, HL7, HIPAA, ICD-10
+"#;
+        let hr = crate::commands::ai::extract_profile_from_text(hr_health_resume, None, &[]);
+        assert!(hr.skills.contains(&"Greenhouse".to_string()));
+        assert!(hr.skills.contains(&"Lever".to_string()));
+        assert!(hr.skills.contains(&"LinkedIn Recruiter".to_string()));
+        assert!(hr.skills.contains(&"Workday".to_string()));
+        assert!(hr.skills.contains(&"Epic".to_string()));
+        assert!(hr.skills.contains(&"HL7".to_string()));
+        assert!(hr.skills.contains(&"HIPAA".to_string()));
+        assert!(hr.skills.contains(&"ICD-10".to_string()));
+
+        // 3. Random prose / ambiguous English words must NOT produce bogus skill pills
+        let noisy_resume = r#"
+Chris Taylor
+Operations Manager
+chris@ops.co
+Core Skills:
+AutoCAD, SolidWorks, Six Sigma, strong daily team work, ability to work independently, various systems, high level
+2021 - Present | Ops Manager
+Managed worker node logistics and helped clients excel at market segment growth with linear progression.
+Applied rust prevention coatings on industrial parts and echoed customer feedback on an epic project.
+"#;
+        let clean = crate::commands::ai::extract_profile_from_text(noisy_resume, None, &[]);
+        assert!(clean.skills.contains(&"AutoCAD".to_string()));
+        assert!(clean.skills.contains(&"SolidWorks".to_string()));
+        assert!(clean.skills.contains(&"Six Sigma".to_string()));
+        for bogus in [
+            "Excel",
+            "Segment",
+            "Linear",
+            "Node.js",
+            "Rust",
+            "Echo",
+            "Epic",
+            "strong daily team work",
+            "ability to work independently",
+            "various systems",
+            "high level",
+        ] {
+            assert!(
+                !clean.skills.iter().any(|s| s.eq_ignore_ascii_case(bogus)),
+                "unexpected bogus skill extracted: {bogus} from {:?}",
+                clean.skills
+            );
+        }
+    }
 }
 
 

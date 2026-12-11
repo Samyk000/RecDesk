@@ -452,15 +452,16 @@ export function ResumeAutoFillDialog({ open, onOpenChange, onApply }: Props) {
               {extracted.skills && extracted.skills.length > 0 && (
                 <div className="space-y-1.5 pt-1">
                   <span className="text-[11px] font-medium text-fg-subtle flex items-center gap-1">
-                    <Tag className="h-3 w-3" /> Detected Skills ({extracted.skills.length})
+                    <Tag className="h-3 w-3" /> Skills &amp; Tools ({extracted.skills.length})
                   </span>
-                  <div className="flex flex-wrap gap-1.5 max-h-16 overflow-y-auto scrollbar-thin">
+                  <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto scrollbar-thin">
                     {extracted.skills.map((skill, idx) => (
                       <span
                         key={idx}
-                        className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+                        title={skill}
+                        className="inline-flex max-w-[165px] items-center rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10.5px] font-medium leading-tight text-primary"
                       >
-                        {skill}
+                        <span className="truncate">{skill}</span>
                       </span>
                     ))}
                   </div>

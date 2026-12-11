@@ -269,7 +269,7 @@ export function ResumeProfileMergeDialog({
                 />
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                   <Tag className="h-3.5 w-3.5 text-primary" />
-                  Technical Skills ({extracted.skills.length} detected)
+                  Skills &amp; Tools ({extracted.skills.length} detected)
                 </span>
               </label>
               <span className="text-[11px] text-fg-subtle">
@@ -278,7 +278,7 @@ export function ResumeProfileMergeDialog({
             </div>
 
             {extracted.skills.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5 max-h-[110px] overflow-y-auto pt-1 scrollbar-thin">
+              <div className="flex flex-wrap gap-1 max-h-[110px] overflow-y-auto pt-1 scrollbar-thin">
                 {extracted.skills.map((skill) => {
                   const alreadyHas = currentSkills.some(
                     (c) => c.toLowerCase() === skill.toLowerCase(),
@@ -286,14 +286,15 @@ export function ResumeProfileMergeDialog({
                   return (
                     <span
                       key={skill}
-                      className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium border ${
+                      title={skill}
+                      className={`inline-flex max-w-[180px] items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-medium leading-tight border ${
                         alreadyHas
                           ? "border-border bg-surface-hover text-fg-muted"
                           : "border-primary/30 bg-primary/10 text-primary"
                       }`}
                     >
-                      {skill}
-                      {!alreadyHas && <span className="ml-1 text-[9px] text-primary/70">• new</span>}
+                      <span className="truncate">{skill}</span>
+                      {!alreadyHas && <span className="shrink-0 text-[9px] text-primary/70">• new</span>}
                     </span>
                   );
                 })}

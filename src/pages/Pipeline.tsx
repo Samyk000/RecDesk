@@ -5,8 +5,8 @@ import {
   BookmarksSimple,
   IdentificationCard,
   ListChecks,
+  MapPin,
   Plus,
-  Tag,
   Trash,
   X,
 } from "@phosphor-icons/react";
@@ -14,10 +14,9 @@ import { toast } from "sonner";
 import {
   useBulkUpdateCandidates,
   useBulkDeleteCandidates,
-  useInfiniteCandidatesWithJob,
+  useCandidatesWithJob,
   useDeleteCandidate,
 } from "../hooks/useQueries";
-import { InfiniteScrollTrigger } from "../components/common/InfiniteScrollTrigger";
 import { useDebounce } from "../hooks/useDebounce";
 import { useSelection } from "../hooks/useSelection";
 import { useTableSort, SortIcon } from "../hooks/useTableSort";
@@ -41,21 +40,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../components/ui/dropdown";
 import { ChangeJobDialog } from "../components/candidates/ChangeJobDialog";
+import { matchesLocationFuzzy } from "../lib/locationSearch";
 import { apiCandidates } from "../lib/api";
 import {
   getCandidateSkills,
   type CandidateSortKey,
 } from "../lib/candidateUtils";
-import { BULK_STATUSES, submissionPalette } from "../lib/constants";
+import { BULK_STATUSES, SUBMISSION_STATUSES, submissionPalette } from "../lib/constants";
 import { cn, errorMessage, nameInitials, timeAgo, titleCase } from "../lib/utils";
 import type { Candidate, CandidateWithJob } from "../types";
 
@@ -66,7 +58,9 @@ export function Pipeline() {
   const { candidateId: drawerCandidateId } = useCandidateDrawer();
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search, 200);
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [locationSearch, setLocationSearch] = useState("");
+  const debouncedLocation = useDebounce(locationSearch, 150);
+  const [stageFilter, setStageFilter] = useState<string>("all");
   const [selectMode, setSelectMode] = useState(false);
   const { sortKey, sortDir, toggleSort } = useTableSort<CandidateSortKey>("last_updated");
   const [formOpen, setFormOpen] = useState(false);
@@ -82,74 +76,32 @@ export function Pipeline() {
   const bulkDelete = useBulkDeleteCandidates();
   const deleteCandidate = useDeleteCandidate();
 
-  const {
-    data,
-    isLoading,
-    isFetchingNextPage,
-    hasNextPage,
-    fetchNextPage,
-  } = useInfiniteCandidatesWithJob(
+  const { data: allLoadedCandidates = [], isLoading } = useCandidatesWithJob(
     debounced || undefined,
-    "pipeline",
-    undefined,
-    50,
+    "non_placed",
     sortKey,
     sortDir,
   );
 
-  const allLoadedCandidates = useMemo(() => {
-    return data?.pages.flatMap((page) => page) ?? [];
-  }, [data]);
-
-  // Extract all unique skills across loaded pipelined candidates (case-insensitive deduplication)
-  const availableSkills = useMemo(() => {
-    const counts = new Map<string, { display: string; count: number }>();
-    for (const c of allLoadedCandidates) {
-      const skills = getCandidateSkills(c);
-      for (const s of skills) {
-        const lower = s.toLowerCase();
-        const existing = counts.get(lower);
-        if (existing) {
-          existing.count += 1;
-        } else {
-          counts.set(lower, { display: s, count: 1 });
-        }
-      }
-    }
-    return Array.from(counts.values())
-      .map((entry) => [entry.display, entry.count] as [string, number])
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  }, [allLoadedCandidates]);
-
-  // Filter candidates by multiple selected skills
+  // Filter candidates by optional stage filter and fuzzy location match
   const filteredCandidates = useMemo(() => {
     return allLoadedCandidates.filter((c) => {
-      if (selectedSkills.length > 0) {
-        const candidateSkills = getCandidateSkills(c);
-        const matchesAll = selectedSkills.every((req) =>
-          candidateSkills.some((s) => s.toLowerCase() === req.toLowerCase()),
-        );
-        if (!matchesAll) return false;
+      if (stageFilter !== "all" && c.submission_status !== stageFilter) {
+        return false;
+      }
+      if (!matchesLocationFuzzy(c.location, debouncedLocation)) {
+        return false;
       }
       return true;
     });
-  }, [allLoadedCandidates, selectedSkills]);
+  }, [allLoadedCandidates, debouncedLocation, stageFilter]);
 
   const displayedCandidates = filteredCandidates;
 
   const selection = useSelection(
     displayedCandidates.map((c) => c.id),
-    `${selectedSkills.join(",")}|${debounced}|${selectMode}`,
+    `${stageFilter}|${debouncedLocation}|${debounced}|${selectMode}`,
   );
-
-  function handleToggleSkill(skill: string) {
-    setSelectedSkills((prev) => {
-      if (prev.some((s) => s.toLowerCase() === skill.toLowerCase())) {
-        return prev.filter((s) => s.toLowerCase() !== skill.toLowerCase());
-      }
-      return [...prev, skill];
-    });
-  }
 
   function handleStatusChange(candidate: CandidateWithJob, nextStatus: string) {
     if (DETAIL_STATUSES.has(nextStatus)) {
@@ -214,11 +166,13 @@ export function Pipeline() {
     }
   };
 
-  const filtered = selectedSkills.length > 0 || search.length > 0;
+  const filtered =
+    stageFilter !== "all" || search.length > 0 || locationSearch.length > 0;
 
   function clearFilters() {
     setSearch("");
-    setSelectedSkills([]);
+    setLocationSearch("");
+    setStageFilter("all");
   }
 
   function openPanel(id: string) {
@@ -256,97 +210,37 @@ export function Pipeline() {
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Search pipeline…"
+          placeholder="Search name, role, skills (e.g. Python, AWS)…"
           className="w-full max-w-xs"
         />
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className={cn(
-                "h-8 gap-1.5 px-2.5 text-xs font-medium cursor-pointer transition-all",
-                selectedSkills.length > 0
-                  ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20"
-                  : "border-border text-fg-subtle hover:bg-surface-hover hover:text-fg",
-              )}
-            >
-              <Tag className="h-3.5 w-3.5" />
-              <span>
-                {selectedSkills.length === 0
-                  ? "Skills"
-                  : `${selectedSkills.length} skill${selectedSkills.length > 1 ? "s" : ""}`}
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56 max-h-72 overflow-y-auto p-1 scrollbar-thin">
-            <DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-fg-muted px-2 py-1">
-              Filter by skills
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {availableSkills.length === 0 ? (
-              <div className="px-2 py-2 text-xs text-fg-muted italic text-center">No skills found</div>
-            ) : (
-              availableSkills.map(([skill, count]) => {
-                const isSelected = selectedSkills.some(
-                  (s) => s.toLowerCase() === skill.toLowerCase(),
-                );
-                return (
-                  <DropdownMenuItem
-                    key={skill}
-                    onSelect={(e) => {
-                      e.preventDefault();
-                      handleToggleSkill(skill);
-                    }}
-                    className="flex items-center justify-between text-xs cursor-pointer py-1.5"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => {}}
-                        className="h-3.5 w-3.5 rounded border-border accent-primary cursor-pointer"
-                      />
-                      <span className="truncate">{skill}</span>
-                    </div>
-                    <span className="text-[10px] text-fg-subtle tabular-nums">{count}</span>
-                  </DropdownMenuItem>
-                );
-              })
-            )}
-            {selectedSkills.length > 0 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => setSelectedSkills([])}
-                  className="justify-center text-xs text-red-500 font-medium py-1.5 focus:text-red-600 cursor-pointer"
-                >
-                  Clear skills ({selectedSkills.length})
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <SearchInput
+          value={locationSearch}
+          onChange={setLocationSearch}
+          placeholder="Location (e.g. Austin, TX, Remote)…"
+          icon={<MapPin className="h-4 w-4" />}
+          className="w-full max-w-[230px]"
+        />
 
-        {/* Selected Skill Tags */}
-        {selectedSkills.map((sk) => (
-          <span
-            key={sk}
-            className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary border border-primary/20"
-          >
-            <span>{sk}</span>
-            <button
-              type="button"
-              onClick={() => handleToggleSkill(sk)}
-              className="text-primary hover:text-red-500 cursor-pointer"
-              aria-label={`Remove ${sk} filter`}
-            >
-              <X className="h-2.5 w-2.5" />
-            </button>
-          </span>
-        ))}
+        <Select value={stageFilter} onValueChange={setStageFilter}>
+          <SelectTrigger className="h-8 w-[145px] text-xs font-medium">
+            <SelectValue placeholder="All Stages" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Stages</SelectItem>
+            {SUBMISSION_STATUSES.filter((s) => s !== "placed").map((s) => (
+              <SelectItem key={s} value={s}>
+                <span className="flex items-center gap-2">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full shrink-0"
+                    style={{ background: submissionPalette(s).dot }}
+                  />
+                  {titleCase(s)}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {filtered && (
           <Button
@@ -422,11 +316,11 @@ export function Pipeline() {
                 <BookmarksSimple className="h-5 w-5 text-indigo-500" />
               )
             }
-            title={filtered ? "No candidates found" : "No candidates in pipeline"}
+            title={filtered ? "No candidates found" : "No active candidates yet"}
             description={
               filtered
                 ? "Try adjusting your search or filters."
-                : "Candidates saved to your pipeline appear here."
+                : "All added candidates (except placed) appear here for quick search."
             }
             action={
               filtered ? (
@@ -478,8 +372,8 @@ export function Pipeline() {
                         Exp <SortIcon active={sortKey === "experience_years"} dir={sortDir} />
                       </button>
                     </th>
-                    <th className="sticky top-0 z-10 min-w-[150px] max-w-[200px] whitespace-nowrap bg-surface px-3 py-2 text-xs font-semibold text-fg-muted">
-                      Skills &amp; Tech
+                    <th className="sticky top-0 z-10 w-[195px] whitespace-nowrap bg-surface px-3 py-2 text-xs font-semibold text-fg-muted">
+                      Skills &amp; Tools
                     </th>
                     <th className="sticky top-0 z-10 max-w-[170px] bg-surface px-3 py-2">
                       <button
@@ -574,8 +468,8 @@ export function Pipeline() {
                             <span className="text-fg-muted">—</span>
                           )}
                         </td>
-                        <td className="min-w-[150px] max-w-[200px] px-3 py-1.5">
-                          <div className="flex items-center gap-1 flex-wrap">
+                        <td className="w-[195px] max-w-[195px] px-3 py-1.5">
+                          <div className="flex items-center gap-1 overflow-hidden">
                             {(() => {
                               if (!skills || skills.length === 0) {
                                 return <span className="text-[11px] text-fg-muted">—</span>;
@@ -587,35 +481,36 @@ export function Pipeline() {
                                   {displaySkills.map((sk) => (
                                     <span
                                       key={sk}
-                                      className="inline-flex items-center rounded px-1.5 py-0.2 text-[10px] font-medium bg-primary/10 text-primary border border-primary/20 truncate max-w-[85px]"
+                                      className="inline-flex h-5 max-w-[74px] items-center rounded-md border border-primary/20 bg-primary/10 px-1.5 text-[10.5px] font-medium leading-none text-primary"
                                       title={sk}
                                     >
-                                      {sk}
+                                      <span className="truncate">{sk}</span>
                                     </span>
                                   ))}
                                   {remainder.length > 0 && (
                                     <Tooltip>
                                       <TooltipTrigger asChild>
-                                        <span className="inline-flex items-center rounded px-1 py-0.2 text-[9.5px] font-medium bg-surface-hover text-fg-subtle border border-border cursor-default hover:border-primary/40 hover:text-primary transition-colors">
+                                        <span className="inline-flex h-5 shrink-0 items-center rounded-md border border-border bg-surface-hover px-1.5 text-[10px] font-medium leading-none text-fg-subtle cursor-default hover:border-primary/40 hover:text-primary transition-colors">
                                           +{remainder.length}
                                         </span>
                                       </TooltipTrigger>
                                       <TooltipContent
                                         side="top"
-                                        className="max-w-[260px] p-2 bg-surface text-fg border border-border shadow-xl rounded-lg z-50 text-left"
+                                        className="max-w-[280px] p-2 bg-surface text-fg border border-border shadow-xl rounded-lg z-50 text-left"
                                       >
                                         <div className="mb-1.5 flex items-center justify-between border-b border-border/60 pb-1">
                                           <span className="text-[10.5px] font-semibold text-fg-subtle">
-                                            Additional Skills (+{remainder.length})
+                                            All Remaining Skills &amp; Tools (+{remainder.length})
                                           </span>
                                         </div>
                                         <div className="flex flex-wrap gap-1 max-h-[160px] overflow-y-auto [scrollbar-width:thin]">
                                           {remainder.map((sk) => (
                                             <span
                                               key={sk}
-                                              className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary border border-primary/20"
+                                              className="inline-flex max-w-[160px] items-center rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10.5px] font-medium leading-tight text-primary"
+                                              title={sk}
                                             >
-                                              {sk}
+                                              <span className="truncate">{sk}</span>
                                             </span>
                                           ))}
                                         </div>
@@ -690,29 +585,13 @@ export function Pipeline() {
                   })}
                 </tbody>
               </table>
-              <InfiniteScrollTrigger
-                onIntersect={() => fetchNextPage()}
-                hasNextPage={hasNextPage}
-                isFetchingNextPage={isFetchingNextPage}
-              />
             </div>
             <div className="flex items-center justify-between border-t border-border bg-surface-hover/40 px-4 py-2 text-xs text-fg-subtle">
               <div>
                 {displayedCandidates.length === 0
                   ? "0 candidates"
-                  : `Showing ${displayedCandidates.length} candidate${displayedCandidates.length !== 1 ? "s" : ""}${hasNextPage ? " · Scroll down for more" : " · All loaded"}`}
+                  : `Showing ${displayedCandidates.length} candidate${displayedCandidates.length !== 1 ? "s" : ""} (excluding placed)`}
               </div>
-              {hasNextPage && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={isFetchingNextPage}
-                  onClick={() => fetchNextPage()}
-                  className="h-6 px-2 text-xs font-normal"
-                >
-                  {isFetchingNextPage ? "Streaming..." : "Load More"}
-                </Button>
-              )}
             </div>
           </div>
         )}

@@ -165,14 +165,15 @@ export function CandidateSkillsSection({
               {candidateSkills.map((skill: string) => (
                 <span
                   key={skill}
-                  className="group inline-flex items-center gap-1 rounded-md border border-border/80 bg-surface px-2.5 py-1 text-[11.5px] font-medium text-fg shadow-2xs transition-colors hover:border-border"
+                  className="group inline-flex max-w-[190px] items-center gap-1 rounded-md border border-border/80 bg-surface pl-2 pr-1 py-0.5 text-[11px] font-medium leading-tight text-fg shadow-2xs transition-colors hover:border-border"
+                  title={skill}
                 >
-                  <span>{skill}</span>
+                  <span className="truncate">{skill}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveSkill(skill)}
                     title={`Remove ${skill}`}
-                    className="rounded p-0.5 text-fg-subtle hover:text-red-500 hover:bg-red-500/10 transition-all cursor-pointer"
+                    className="shrink-0 rounded p-0.5 text-fg-subtle hover:text-red-500 hover:bg-red-500/10 transition-all cursor-pointer"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -183,7 +184,7 @@ export function CandidateSkillsSection({
                 <button
                   type="button"
                   onClick={() => setIsAddingSkill(true)}
-                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-primary/40 bg-primary/5 px-2.5 py-1 text-[11.5px] font-medium text-primary hover:bg-primary/10 hover:border-primary/60 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-primary/40 bg-primary/5 px-2 py-0.5 text-[11px] font-medium leading-tight text-primary hover:bg-primary/10 hover:border-primary/60 transition-colors cursor-pointer"
                 >
                   <Plus className="h-3 w-3" />
                   <span>Add Skill</span>

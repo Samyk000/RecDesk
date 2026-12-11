@@ -42,6 +42,45 @@ pub const CANDIDATE_SELECT_JOIN: &str = r#"
   LEFT JOIN clients cl ON cl.id = j.client_id
 "#;
 
+fn append_search_terms(
+    search: &str,
+    include_job_client: bool,
+    conditions: &mut Vec<String>,
+    params: &mut Vec<Box<dyn rusqlite::types::ToSql>>,
+) {
+    let terms: Vec<&str> = search
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .take(12)
+        .collect();
+
+    if terms.is_empty() {
+        return;
+    }
+
+    for term in terms {
+        let pattern = like_pattern(term);
+        if include_job_client {
+            conditions.push(
+                "(c.name LIKE ? ESCAPE '\\' OR COALESCE(c.email,'') LIKE ? ESCAPE '\\' OR COALESCE(c.phone,'') LIKE ? ESCAPE '\\' OR COALESCE(c.current_company,'') LIKE ? ESCAPE '\\' OR COALESCE(c.current_title,'') LIKE ? ESCAPE '\\' OR COALESCE(c.location,'') LIKE ? ESCAPE '\\' OR COALESCE(j.title,'') LIKE ? ESCAPE '\\' OR COALESCE(cl.name,'') LIKE ? ESCAPE '\\' OR COALESCE(c.submission_details,'') LIKE ? ESCAPE '\\')"
+                    .to_string(),
+            );
+            for _ in 0..9 {
+                params.push(Box::new(pattern.clone()));
+            }
+        } else {
+            conditions.push(
+                "(c.name LIKE ? ESCAPE '\\' OR COALESCE(c.email,'') LIKE ? ESCAPE '\\' OR COALESCE(c.phone,'') LIKE ? ESCAPE '\\' OR COALESCE(c.current_company,'') LIKE ? ESCAPE '\\' OR COALESCE(c.current_title,'') LIKE ? ESCAPE '\\' OR COALESCE(c.location,'') LIKE ? ESCAPE '\\' OR COALESCE(c.submission_details,'') LIKE ? ESCAPE '\\')"
+                    .to_string(),
+            );
+            for _ in 0..7 {
+                params.push(Box::new(pattern.clone()));
+            }
+        }
+    }
+}
+
 fn apply_status_condition(
     st: &str,
     conditions: &mut Vec<String>,
@@ -65,6 +104,8 @@ fn apply_status_condition(
                  OR (c.submitted_at IS NOT NULL AND TRIM(c.submitted_at) != '')
              )))".to_string(),
         );
+    } else if st == "non_placed" {
+        conditions.push("c.submission_status != 'placed'".to_string());
     } else {
         conditions.push("c.submission_status = ?".to_string());
         params.push(Box::new(st.to_string()));
@@ -90,14 +131,7 @@ pub fn get_candidates(
         apply_status_condition(st, &mut conditions, &mut params);
     }
     if let Some(s) = &search {
-        conditions.push(
-            "(c.name LIKE ? ESCAPE '\\' OR COALESCE(c.email,'') LIKE ? ESCAPE '\\' OR COALESCE(c.current_company,'') LIKE ? ESCAPE '\\' OR COALESCE(c.current_title,'') LIKE ? ESCAPE '\\' OR COALESCE(c.location,'') LIKE ? ESCAPE '\\' OR COALESCE(c.submission_details,'') LIKE ? ESCAPE '\\')"
-                .to_string(),
-        );
-        let p = like_pattern(s.trim());
-        for _ in 0..6 {
-            params.push(Box::new(p.clone()));
-        }
+        append_search_terms(s, false, &mut conditions, &mut params);
     }
 
     let mut sql = CANDIDATE_SELECT_SLIM.to_string();
@@ -519,37 +553,28 @@ pub fn clean_unreferenced_resumes(conn: &rusqlite::Connection, paths: &[String])
     }
 }
 
-#[tauri::command]
-pub fn get_candidates_with_job(
-    state: State<'_, AppState>,
-    client_id: Option<String>,
-    status: Option<String>,
-    search: Option<String>,
+pub fn get_candidates_with_job_in(
+    conn: &rusqlite::Connection,
+    client_id: Option<&str>,
+    status: Option<&str>,
+    search: Option<&str>,
     limit: Option<i64>,
     offset: Option<i64>,
-    sort_by: Option<String>,
-    sort_dir: Option<String>,
+    sort_by: Option<&str>,
+    sort_dir: Option<&str>,
 ) -> AppResult<Vec<CandidateWithJob>> {
-    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
     let mut conditions: Vec<String> = Vec::new();
     let mut params: Vec<Box<dyn rusqlite::types::ToSql>> = Vec::new();
 
-    if let Some(cid) = &client_id {
+    if let Some(cid) = client_id {
         conditions.push("cl.id = ?".to_string());
-        params.push(Box::new(cid.clone()));
+        params.push(Box::new(cid.to_string()));
     }
-    if let Some(st) = &status {
+    if let Some(st) = status {
         apply_status_condition(st, &mut conditions, &mut params);
     }
-    if let Some(s) = &search {
-        conditions.push(
-            "(c.name LIKE ? ESCAPE '\\' OR COALESCE(c.email,'') LIKE ? ESCAPE '\\' OR COALESCE(c.current_company,'') LIKE ? ESCAPE '\\' OR COALESCE(c.current_title,'') LIKE ? ESCAPE '\\' OR COALESCE(c.location,'') LIKE ? ESCAPE '\\' OR COALESCE(j.title,'') LIKE ? ESCAPE '\\' OR COALESCE(c.submission_details,'') LIKE ? ESCAPE '\\')"
-                .to_string(),
-        );
-        let p = like_pattern(s.trim());
-        for _ in 0..7 {
-            params.push(Box::new(p.clone()));
-        }
+    if let Some(s) = search {
+        append_search_terms(s, true, &mut conditions, &mut params);
     }
 
     let mut sql = CANDIDATE_SELECT_JOIN.to_string();
@@ -558,7 +583,7 @@ pub fn get_candidates_with_job(
         sql.push_str(&conditions.join(" AND "));
     }
 
-    let order_col = match sort_by.as_deref() {
+    let order_col = match sort_by {
         Some("name") => "c.name",
         Some("candidate_title") => "COALESCE(c.current_title, '')",
         Some("experience_years") => "COALESCE(c.experience_years, -1)",
@@ -569,7 +594,7 @@ pub fn get_candidates_with_job(
         Some("last_updated") => "c.last_updated",
         _ => "c.last_updated",
     };
-    let dir = if sort_dir.as_deref() == Some("asc") { "ASC" } else { "DESC" };
+    let dir = if sort_dir == Some("asc") { "ASC" } else { "DESC" };
     sql.push_str(&format!(" ORDER BY {} {}, c.last_updated DESC", order_col, dir));
 
     // SQLite requires a LIMIT clause for OFFSET to take effect.
@@ -591,4 +616,28 @@ pub fn get_candidates_with_job(
         })?
         .collect::<Result<Vec<_>, rusqlite::Error>>()?;
     Ok(rows)
+}
+
+#[tauri::command]
+pub fn get_candidates_with_job(
+    state: State<'_, AppState>,
+    client_id: Option<String>,
+    status: Option<String>,
+    search: Option<String>,
+    limit: Option<i64>,
+    offset: Option<i64>,
+    sort_by: Option<String>,
+    sort_dir: Option<String>,
+) -> AppResult<Vec<CandidateWithJob>> {
+    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
+    get_candidates_with_job_in(
+        &conn,
+        client_id.as_deref(),
+        status.as_deref(),
+        search.as_deref(),
+        limit,
+        offset,
+        sort_by.as_deref(),
+        sort_dir.as_deref(),
+    )
 }

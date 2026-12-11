@@ -63,13 +63,13 @@ pub struct ExtractedCandidateProfile {
 
 pub static CANONICAL_PRIMARY_SKILLS: &[&str] = &[
     // --- Languages ---
-    "Python", "JavaScript", "TypeScript", "C++", "C#", "Rust", "Kotlin", "Scala", "PHP",
-    "Ruby", "Solidity", "Elixir", "Haskell", "Clojure", "Perl", "Lua", "Groovy",
+    "Python", "JavaScript", "TypeScript", "C++", "C#", "Kotlin", "Scala", "PHP",
+    "Solidity", "Elixir", "Haskell", "Clojure", "Perl", "Lua", "Groovy",
     "HTML5", "HTML", "CSS3", "CSS", "Bash", "PowerShell", "SQL", "PL/SQL", "T-SQL",
     "Java",
 
     // --- Frontend Frameworks & Libraries ---
-    "React", "Next.js", "Vue", "Nuxt", "Angular", "Svelte", "Remix", "Gatsby", "Astro",
+    "React", "Next.js", "Vue", "Nuxt", "Angular", "Svelte", "Gatsby",
     "SolidJS", "Tailwind CSS", "Bootstrap", "Sass", "SCSS", "Redux", "Zustand", "MobX",
     "React Query", "Webpack", "Vite", "Rollup", "Babel", "Storybook", "Material UI",
     "Shadcn UI", "Chakra UI", "Ant Design", "Three.js", "WebGL", "WebAssembly",
@@ -106,22 +106,21 @@ pub static CANONICAL_PRIMARY_SKILLS: &[&str] = &[
     "OAuth", "OAuth 2.0", "JWT", "SAML", "Penetration Testing", "OWASP", "SOC 2", "ISO 27001",
 
     // --- Extended Languages ---
-    "Dart", "Objective-C", "MATLAB", "Fortran", "VBA", "Julia", "F#", "OCaml",
-    "Erlang", "Crystal", "Nim", "Zig", "GDScript", "CoffeeScript", "ABAP", "Apex",
-    "SAS", "Stata", "VHDL", "Verilog",
+    "Objective-C", "MATLAB", "Fortran", "VBA", "Julia", "F#", "OCaml",
+    "Erlang", "GDScript", "CoffeeScript", "ABAP", "SAS", "Stata", "VHDL", "Verilog",
 
     // --- Extended Frontend ---
-    "Preact", "jQuery", "htmx", "Alpine.js", "Ember.js", "Backbone.js", "Lit", "Qwik",
-    "Ionic", "Cordova", "Expo", "Bulma", "Semantic UI", "PrimeNG", "AG Grid",
+    "Preact", "jQuery", "htmx", "Alpine.js", "Ember.js", "Backbone.js", "Qwik",
+    "Cordova", "Bulma", "Semantic UI", "PrimeNG", "AG Grid",
     "Highcharts", "D3.js", "Chart.js", "Recharts", "ECharts", "ApexCharts",
     "Leaflet", "Mapbox", "OpenLayers", "Babylon.js", "PixiJS", "Phaser", "Lottie",
     "Framer Motion", "GSAP", "Anime.js", "Styled Components",
 
     // --- Extended Backend & Databases ---
-    "Actix", "Axum", "Rocket", "Gin", "Echo", "Phoenix", "Ktor", "Play Framework",
-    "Vert.x", "CakePHP", "CodeIgniter", "Slim", "Yii", "Spring Boot", "Ruby on Rails",
+    "Actix", "Axum", "Phoenix", "Ktor", "Play Framework",
+    "Vert.x", "CakePHP", "CodeIgniter", "Yii", "Spring Boot", "Ruby on Rails",
     "Solr", "Memcached", "CouchDB", "Couchbase", "MariaDB", "InfluxDB", "TimescaleDB",
-    "ArangoDB", "OrientDB", "Realm", "Firestore", "PlanetScale", "CockroachDB", "TiDB",
+    "ArangoDB", "OrientDB", "Firestore", "PlanetScale", "CockroachDB", "TiDB",
     "QuestDB", "ScyllaDB",
 
     // --- Extended Cloud, DevOps & Build ---
@@ -137,8 +136,7 @@ pub static CANONICAL_PRIMARY_SKILLS: &[&str] = &[
     "Zipkin", "HAProxy", "Varnish", "Tomcat", "JBoss", "WildFly", "WebLogic", "Jetty",
     "ActiveMQ", "Celery", "Sidekiq", "DevOps", "SRE", "Rancher", "OpenShift",
     "Istio", "Linkerd", "Envoy", "ZooKeeper", "etcd", "minikube", "Kustomize",
-    "Apache Spark", "Apache Pulsar", "Google Workspace",
-    "Pulumi", "Podman", "ServiceNow", "Automation", "Orchestration", "Containerization", "Virtualization",
+    "Apache Spark", "Apache Pulsar", "Google Workspace", "Pulumi", "Podman", "ServiceNow",
 
     // --- Extended Data, AI/ML & BI ---
     "Hadoop", "Hive", "Presto", "Trino", "Apache Beam", "Apache Druid", "Airbyte",
@@ -146,9 +144,9 @@ pub static CANONICAL_PRIMARY_SKILLS: &[&str] = &[
     "Looker", "Looker Studio", "Qlik", "Alteryx", "KNIME", "SSIS", "SSRS",
     "Metaflow", "Weights & Biases", "spaCy", "NLTK", "XGBoost", "LightGBM",
     "CatBoost", "ONNX", "LangGraph", "CrewAI", "AutoGen", "Milvus", "Pinecone",
-    "Weaviate", "Qdrant", "FAISS", "Google Gemini", "MicroStrategy", "Excel",
-    "Microsoft Excel", "PowerPoint", "Google Sheets", "Airtable", "Smartsheet",
-    "Snowplow", "Fivetran", "Segment", "DuckDB", "Polars", "Apache Superset",
+    "Weaviate", "Qdrant", "FAISS", "Google Gemini", "MicroStrategy",
+    "PowerPoint", "Google Sheets", "Airtable", "Smartsheet",
+    "Snowplow", "Fivetran", "DuckDB", "Polars", "Apache Superset",
     "Metabase", "Cube.js", "Meltano", "Ollama", "vLLM", "ChromaDB",
 
     // --- Extended Mobile, Testing & QA ---
@@ -156,23 +154,59 @@ pub static CANONICAL_PRIMARY_SKILLS: &[&str] = &[
     "XCTest", "Espresso", "Robot Framework", "Cucumber", "Mocha", "Chai",
     "JMeter", "k6", "Gatling", "TestRail",
 
-    // --- Extended Design, PM & Analytics Tools ---
-    "Sketch", "Adobe XD", "InVision", "Zeplin", "Framer", "Webflow", "Canva",
+    // --- Extended Design, PM, Marketing & CX ---
+    "Adobe XD", "InVision", "Zeplin", "Webflow", "Canva",
     "Balsamiq", "Miro", "Mural", "Asana", "Trello", "Monday.com", "ClickUp",
-    "Basecamp", "Linear", "YouTrack", "Productboard", "Pendo", "Amplitude",
+    "Basecamp", "YouTrack", "Productboard", "Pendo", "Amplitude",
     "Mixpanel", "Hotjar", "FullStory", "Optimizely", "VWO", "Google Analytics",
     "GA4", "Adobe Analytics", "Matomo", "SEMrush", "Ahrefs", "Moz", "Sprout Social",
     "Hootsuite", "Marketo", "Pardot", "Mailchimp", "Klaviyo", "Braze",
+    "ZoomInfo", "Apollo.io", "Outreach", "SalesLoft", "Gong", "Clari", "Highspot",
+    "Seismic", "Zendesk", "Intercom", "Freshdesk", "Freshservice", "Genesys",
+    "Five9", "Talkdesk", "RingCentral", "Google Ads", "Meta Ads", "LinkedIn Ads",
+    "Google Tag Manager", "Shopify", "Magento", "WooCommerce", "WordPress",
+    "Lead Generation", "Account Management", "Cold Calling", "B2B Sales", "SaaS Sales", "CRM",
 
-    // --- CRM, ATS, ERP & Finance (recruitment domain) ---
+    // --- CRM, ATS, ERP, Finance & Accounting ---
     "Salesforce", "HubSpot", "Pipedrive", "Zoho", "Dynamics 365", "NetSuite", "SAP",
+    "SAP FICO", "SAP S/4HANA", "SAP Ariba", "SAP MM", "SAP SD", "SAP WM", "SAP EWM", "SAP PP",
+    "SAP SuccessFactors", "Oracle Financials", "Oracle ERP", "Oracle Fusion", "Oracle SCM",
+    "Hyperion", "Anaplan", "OneStream", "BlackLine", "Coupa", "Concur", "Expensify",
+    "Bill.com", "FreshBooks", "Bloomberg Terminal", "FactSet", "Capital IQ",
+    "GAAP", "IFRS", "SOX", "FP&A", "Accounts Payable", "Accounts Receivable",
+    "General Ledger", "Payroll", "Tax Compliance", "Financial Modeling",
+    "Bank Reconciliation", "Revenue Recognition", "Cost Accounting", "Bookkeeping", "Auditing",
+    "CPA", "CFA", "CMA", "CIA", "Sage Intacct",
     "Workday", "BambooHR", "Greenhouse", "Ashby", "Workable", "SmartRecruiters",
-    "iCIMS", "Taleo", "Jobvite", "Bullhorn", "ADP", "QuickBooks", "Xero", "Sage",
+    "iCIMS", "Taleo", "Jobvite", "Bullhorn", "ADP", "QuickBooks", "Xero",
     "Stripe", "PayPal", "Plaid", "SharePoint",
 
-    // --- Certifications & Compliance ---
-    "CISSP", "CISA", "CISM", "CEH", "OSCP", "PMP", "ITIL", "Six Sigma", "GDPR",
-    "HIPAA", "PCI DSS", "NIST", "CompTIA Security+", "Microsoft 365",
+    // --- HR, Talent Acquisition & People Ops ---
+    "LinkedIn Recruiter", "Boolean Search", "Rippling", "Gusto", "UKG", "Kronos",
+    "Paylocity", "Paycor", "Ceridian Dayforce", "Cornerstone OnDemand", "JazzHR",
+    "FMLA", "EEOC", "SHRM-CP", "SHRM-SCP", "PHR", "SPHR", "HRIS",
+    "Applicant Tracking System", "Talent Acquisition", "Full-Cycle Recruiting",
+    "Employee Relations", "Compensation & Benefits", "Workforce Planning",
+
+    // --- Supply Chain, Manufacturing, Engineering & CAD ---
+    "Manhattan WMS", "Blue Yonder", "Kinaxis", "AutoCAD", "SolidWorks", "CATIA",
+    "Revit", "Creo", "Autodesk Inventor", "Fusion 360", "Civil 3D", "Navisworks", "BIM",
+    "Simulink", "LabVIEW", "PLC", "SCADA", "Kaizen", "Kanban",
+    "Inventory Management", "Procurement", "Supply Chain Management", "Vendor Management",
+    "Freight Forwarding", "ISO 9001", "ISO 13485", "OSHA",
+
+    // --- Healthcare, Clinical & Pharma ---
+    "Cerner", "Meditech", "Allscripts", "Athenahealth", "eClinicalWorks", "NextGen",
+    "ICD-10", "CPT", "HCPCS", "HL7", "FHIR", "FDA", "GMP", "GLP",
+    "Veeva Vault", "Medidata Rave", "Clinical Trials", "Pharmacovigilance",
+    "Medical Billing", "Medical Coding", "Prior Authorization", "EHR", "EMR",
+
+    // --- Office Productivity, Legal & Certifications ---
+    "DocuSign", "Adobe Acrobat", "Microsoft Word", "Microsoft Outlook", "Microsoft Visio",
+    "Microsoft Project", "Microsoft Access", "Microsoft Teams", "Microsoft Office", "Microsoft 365",
+    "Notion", "LexisNexis", "Westlaw", "Relativity", "eDiscovery", "Contract Management",
+    "KYC", "AML", "Risk Management", "CISSP", "CISA", "CISM", "CEH", "OSCP",
+    "PMP", "ITIL", "Six Sigma", "GDPR", "HIPAA", "PCI DSS", "NIST", "CompTIA Security+",
 ];
 
 pub static SKILL_ALIASES: &[(&str, &str)] = &[
@@ -189,7 +223,7 @@ pub static SKILL_ALIASES: &[(&str, &str)] = &[
     ("sveltekit", "Svelte"),
     ("node.js", "Node.js"),
     ("nodejs", "Node.js"),
-    ("node", "Node.js"),
+    ("node js", "Node.js"),
     ("express.js", "Express"),
     ("expressjs", "Express"),
     ("nest.js", "NestJS"),
@@ -298,8 +332,37 @@ pub static SKILL_ALIASES: &[(&str, &str)] = &[
     ("snowflake db", "Snowflake"),
     ("duck db", "DuckDB"),
     ("fivetran", "Fivetran"),
-    ("segment", "Segment"),
+    ("twilio segment", "Segment"),
+    ("segment cdp", "Segment"),
+    ("segment.io", "Segment"),
     ("snowplow", "Snowplow"),
+    ("ms excel", "Excel"),
+    ("microsoft excel", "Excel"),
+    ("ms word", "Microsoft Word"),
+    ("ms powerpoint", "PowerPoint"),
+    ("ms outlook", "Microsoft Outlook"),
+    ("ms visio", "Microsoft Visio"),
+    ("ms project", "Microsoft Project"),
+    ("ms access", "Microsoft Access"),
+    ("ms teams", "Microsoft Teams"),
+    ("ms office", "Microsoft Office"),
+    ("office 365", "Microsoft 365"),
+    ("o365", "Microsoft 365"),
+    ("sap s4 hana", "SAP S/4HANA"),
+    ("sap s4hana", "SAP S/4HANA"),
+    ("s/4hana", "SAP S/4HANA"),
+    ("successfactors", "SAP SuccessFactors"),
+    ("dayforce", "Ceridian Dayforce"),
+    ("workday hcm", "Workday"),
+    ("quickbooks online", "QuickBooks"),
+    ("qbo", "QuickBooks"),
+    ("zoho crm", "Zoho"),
+    ("lever ats", "Lever"),
+    ("salesforce apex", "Apex"),
+    ("crystal reports", "Crystal"),
+    ("oracle fusion", "Oracle Fusion"),
+    ("power bi", "Power BI"),
+    ("powerbi", "Power BI"),
 ];
 
 pub static BANNED_WORDS: &[&str] = &[
@@ -326,7 +389,13 @@ pub static BANNED_WORDS: &[&str] = &[
 
 // Ambiguous single words that are safe inside a skills section (or behind a
 // context guard) but must NEVER be matched by the body-wide canonical scan.
-pub static GUARDED_SKILLS: &[&str] = &["Go", "Swift", "C", "R", "Flask"];
+pub static GUARDED_SKILLS: &[&str] = &[
+    "Go", "Swift", "C", "R", "Flask", "Excel", "Rust", "Ruby", "Dart",
+    "Crystal", "Nim", "Zig", "Apex", "Remix", "Astro", "Sketch", "Framer",
+    "Rocket", "Gin", "Echo", "Lit", "Slim", "Ionic", "Expo", "Realm",
+    "Linear", "Segment", "Sage",
+    "Automation", "Orchestration", "Containerization", "Virtualization",
+];
 
 // Section-token canonicalization vocabulary = body vocabulary + guarded words.
 pub static COMMON_SKILLS: LazyLock<Vec<String>> = LazyLock::new(|| {
@@ -439,10 +508,49 @@ pub fn extract_profile_from_text(
 
     // A. Priority 1: Extract from dedicated "Skills & Technologies" section (Authoritative List)
     let section_tokens = extract_skills_section_tokens(&lines);
-    let in_skills_section = !section_tokens.is_empty();
 
     for token in section_tokens {
         let lower = token.to_lowercase();
+
+        if lower == "node" {
+            add_skill("Node.js", &mut detected_skills);
+            continue;
+        }
+        if lower == "lever" {
+            if let Some(s) = check_lever_tech(&clean_text_lower, true) {
+                add_skill(s, &mut detected_skills);
+            }
+            continue;
+        }
+        if lower == "epic" {
+            if let Some(s) = check_epic_tech(&clean_text_lower, true) {
+                add_skill(s, &mut detected_skills);
+            }
+            continue;
+        }
+
+        if lower == "rust" {
+            if let Some(s) = check_rust_tech(&clean_text_lower, true) {
+                add_skill(s, &mut detected_skills);
+            }
+            continue;
+        }
+        if lower == "ruby" {
+            if let Some(s) = check_ruby_tech(&clean_text_lower, true) {
+                add_skill(s, &mut detected_skills);
+            }
+            continue;
+        }
+        if lower == "excel" {
+            if let Some(s) = check_excel_tech(&clean_text_lower, true) {
+                add_skill(s, &mut detected_skills);
+            }
+            continue;
+        }
+        if lower == "sage" {
+            add_skill("Sage", &mut detected_skills);
+            continue;
+        }
 
         // 1. Check alias mapping first
         if let Some(&(_, canonical)) = SKILL_ALIASES.iter().find(|(a, _)| *a == lower) {
@@ -527,29 +635,47 @@ pub fn extract_profile_from_text(
         }
     }
 
-    // D. Priority 4: Context-Guarded Skills Evaluation
+    // D. Priority 4: Context-Guarded Body Scan (never bypass context guards just because a skills section exists)
     if let Some(s) = check_spring_tech(&clean_text_lower) {
         add_skill(s, &mut detected_skills);
     }
-    if let Some(s) = check_swift_tech(&clean_text_lower, in_skills_section) {
+    if let Some(s) = check_swift_tech(&clean_text_lower, false) {
         add_skill(s, &mut detected_skills);
     }
-    if let Some(s) = check_go_tech(&clean_text_lower, in_skills_section) {
+    if let Some(s) = check_go_tech(&clean_text_lower, false) {
         add_skill(s, &mut detected_skills);
     }
     if let Some(s) = check_spark_tech(&clean_text_lower) {
         add_skill(s, &mut detected_skills);
     }
-    if let Some(s) = check_flask_tech(&clean_text_lower, in_skills_section) {
+    if let Some(s) = check_flask_tech(&clean_text_lower, false) {
         add_skill(s, &mut detected_skills);
     }
-    if let Some(s) = check_rails_tech(&clean_text_lower, in_skills_section) {
+    if let Some(s) = check_rails_tech(&clean_text_lower, false) {
         add_skill(s, &mut detected_skills);
     }
-    if let Some(s) = check_c_tech(&clean_text_lower, in_skills_section) {
+    if let Some(s) = check_c_tech(&clean_text_lower, false) {
         add_skill(s, &mut detected_skills);
     }
-    if let Some(s) = check_r_tech(&clean_text_lower, in_skills_section) {
+    if let Some(s) = check_r_tech(&clean_text_lower, false) {
+        add_skill(s, &mut detected_skills);
+    }
+    if let Some(s) = check_excel_tech(&clean_text_lower, false) {
+        add_skill(s, &mut detected_skills);
+    }
+    if let Some(s) = check_rust_tech(&clean_text_lower, false) {
+        add_skill(s, &mut detected_skills);
+    }
+    if let Some(s) = check_ruby_tech(&clean_text_lower, false) {
+        add_skill(s, &mut detected_skills);
+    }
+    if let Some(s) = check_epic_tech(&clean_text_lower, false) {
+        add_skill(s, &mut detected_skills);
+    }
+    if let Some(s) = check_lever_tech(&clean_text_lower, false) {
+        add_skill(s, &mut detected_skills);
+    }
+    if let Some(s) = check_sage_tech(&clean_text_lower) {
         add_skill(s, &mut detected_skills);
     }
 
@@ -721,6 +847,9 @@ fn extract_candidate_role(lines: &[&str], candidate_name: &str) -> Option<String
         "administrator", "vp", "head of", "officer", "coordinator", "talent",
         "programmer", "scientist", "executive", "associate", "intern", "supervisor",
         "technician", "auditor", "strategist", "representative", "counsel", "accountant",
+        "controller", "cpa", "bookkeeper", "nurse", "pharmacist", "therapist",
+        "paralegal", "attorney", "buyer", "planner", "purchaser", "broker",
+        "underwriter", "payroll", "generalist", "advisor", "partner", "assistant",
         "sme", "devops", "platform", "full stack", "frontend", "backend",
     ];
 
@@ -888,13 +1017,19 @@ fn extract_skills_section_tokens(lines: &[&str]) -> Vec<String> {
         if in_skills_section {
             let is_stop = starts_with_heading(&lower, &[
                 "experience", "work experience", "professional experience", "employment",
-                "education", "projects", "certifications", "summary", "professional summary",
-                "career summary", "profile", "objective", "about me", "awards", "honors",
-                "publications", "references", "interests", "volunteer", "training",
-                "courses", "activities", "declaration", "hobbies", "additional information",
+                "relevant experience", "internship", "internships", "education", "projects",
+                "selected projects", "certifications", "summary", "professional summary",
+                "career summary", "summary of qualifications", "qualifications", "profile",
+                "objective", "about me", "awards", "honors", "publications", "references",
+                "interests", "volunteer", "volunteering", "training", "courses", "activities",
+                "declaration", "hobbies", "additional information", "accomplishments",
+                "achievements", "key achievements", "highlights", "career highlights",
+                "languages", "spoken languages", "personal", "affiliations", "memberships",
+                "licensure", "licenses", "patents", "links", "key responsibilities",
+                "responsibilities", "duties", "military",
             ]);
 
-            if is_stop {
+            if is_stop || looks_like_experience_timeline(trimmed) {
                 break;
             }
 
@@ -912,9 +1047,20 @@ fn strip_heading_decor(line: &str) -> String {
 }
 
 /// Fuzzy skills-heading detection: known headings plus short keyword-shaped
-/// lines ("My Tech Stack", "## Toolbox"). Sentence-shaped lines are rejected.
+/// lines ("My Tech Stack", "## Toolbox"), including inline "Technical Skills: a, b, c" lines.
 fn is_skills_heading(line: &str) -> bool {
-    let h = strip_heading_decor(line);
+    let header_slice = match line.find(':') {
+        Some(idx) if idx > 0 && idx <= 48 && !line[..idx].contains("://") => {
+            let before = line[..idx].trim();
+            if before.split_whitespace().count() <= 4 && !before.contains(',') {
+                before
+            } else {
+                line
+            }
+        }
+        _ => line,
+    };
+    let h = strip_heading_decor(header_slice);
     if h.is_empty() || h.chars().count() > 48 {
         return false;
     }
@@ -979,6 +1125,14 @@ fn parse_skills_line(line: &str, tokens: &mut Vec<String>) {
         for piece in pieces {
             let raw_token = piece.trim().trim_start_matches(['-', '*', '>', '•', '·', ' ']);
             if raw_token.is_empty() {
+                continue;
+            }
+            // Skip sentence-like bullet fragments inside skills sections
+            let word_count = raw_token.split_whitespace().count();
+            if word_count > 5 && !raw_token.contains('(') && !raw_token.contains('/') {
+                continue;
+            }
+            if raw_token.ends_with('.') && word_count >= 3 {
                 continue;
             }
 
@@ -1103,16 +1257,15 @@ static PROFICIENCY_LEAD: &[&str] = &[
     "beginner", "intermediate", "knowledge", "good", "basic", "hands",
 ];
 
-/// Junk filter for tokens found inside a trusted skills section. The section is
-/// authoritative — this only removes prose, contact info, spoken languages and
-/// work-arrangement words, never unknown tech names.
+/// Junk filter for unknown tokens found inside a skills section.
+/// Preserves legitimate uncatalogued tools/acronyms while rejecting random prose words.
 fn is_valid_section_token(token: &str) -> bool {
     let t = token.trim();
     let count = t.chars().count();
-    if count < 2 || count > 40 {
+    if count < 2 || count > 32 {
         return false;
     }
-    if t.split_whitespace().count() > 4 {
+    if t.split_whitespace().count() > 3 {
         return false;
     }
     if t.contains('@') || t.contains("://") {
@@ -1131,11 +1284,55 @@ fn is_valid_section_token(token: &str) -> bool {
         return false;
     }
     let lower = t.to_lowercase();
-    if lower.contains("experience") || lower.contains(" years") {
+    if lower.contains("experience") || lower.contains(" years") || lower.contains(" months") {
         return false;
     }
-    !SECTION_JUNK.iter().any(|j| *j == lower)
+    if SECTION_JUNK.iter().any(|j| *j == lower) {
+        return false;
+    }
+    // Reject tokens containing English stopwords, verbs, adjectives, or generic prose nouns
+    if lower
+        .split(|c: char| !c.is_alphanumeric() && c != '+' && c != '#' && c != '.')
+        .filter(|w| !w.is_empty())
+        .any(|w| PROSE_NOISE_WORDS.contains(&w))
+    {
+        return false;
+    }
+    true
 }
+
+fn looks_like_experience_timeline(line: &str) -> bool {
+    let trimmed = line.trim();
+    if trimmed.contains('|') && (trimmed.contains("Present") || trimmed.contains("present")) {
+        return true;
+    }
+    // Date spans like "2020 - 2024", "2021 – Present" signal experience history
+    let lower = trimmed.to_lowercase();
+    let has_year = (1990..=2035).any(|y| lower.contains(&y.to_string()));
+    has_year && (lower.contains("present") || lower.contains(" - ") || lower.contains(" – ") || lower.contains(" — "))
+}
+
+static PROSE_NOISE_WORDS: &[&str] = &[
+    // Articles, prepositions, pronouns, conjunctions, auxiliaries
+    "the", "a", "an", "in", "on", "at", "by", "for", "of", "to", "from", "with", "as",
+    "is", "are", "was", "were", "be", "been", "being", "have", "has", "had", "do", "does",
+    "did", "will", "would", "could", "should", "may", "might", "must", "can", "into",
+    "through", "during", "including", "across", "between", "under", "over", "via",
+    "using", "used", "based", "driven", "focused", "oriented", "related",
+    // Generic adjectives, adverbs, and resume filler words
+    "strong", "good", "excellent", "great", "high", "fast", "new", "daily", "weekly",
+    "monthly", "annual", "various", "multiple", "several", "key", "core", "general",
+    "ability", "knowledge", "skill", "skills", "tool", "tools", "technology", "technologies",
+    "software", "system", "systems", "application", "applications", "level", "year", "years",
+    "month", "months", "team", "teams", "company", "client", "clients", "customer", "customers",
+    "business", "project", "projects", "process", "processes", "role", "roles", "work",
+    "working", "task", "tasks", "goal", "goals", "report", "reports", "data", "code",
+    "office", "service", "services", "support", "management", "operations", "communication",
+    "environment", "environments", "solution", "solutions", "platform", "platforms",
+    "program", "programs", "standard", "standards", "practice", "practices", "method", "methods",
+    "other", "none", "na", "n/a", "misc", "all", "both", "each", "more", "most", "such",
+    "very", "well", "also", "too", "so", "than", "own", "same", "only",
+];
 
 static SECTION_JUNK: &[&str] = &[
     // Spoken languages (belong on a profile, not a tech list)
@@ -1401,6 +1598,168 @@ fn check_r_tech(text_lower: &str, in_skills_section: bool) -> Option<&'static st
         }
     }
 
+    None
+}
+
+fn check_excel_tech(text_lower: &str, in_skills_section: bool) -> Option<&'static str> {
+    if text_lower.contains("microsoft excel")
+        || text_lower.contains("ms excel")
+        || text_lower.contains("excel vba")
+        || text_lower.contains("excel macro")
+        || text_lower.contains("excel pivot")
+        || contains_skill_word(text_lower, "vlookup")
+        || contains_skill_word(text_lower, "xlookup")
+    {
+        return Some("Excel");
+    }
+
+    if !contains_skill_word(text_lower, "excel") {
+        return None;
+    }
+
+    // Reject common English verb uses: "excel at...", "excel in...", "to excel"
+    let verb_uses = [
+        "excel at", "excel in", "excel as", "excel within", "excel under",
+        "to excel", "can excel", "will excel", "help excel",
+    ];
+    if verb_uses.iter().any(|v| text_lower.contains(v)) && !in_skills_section {
+        return None;
+    }
+
+    if in_skills_section {
+        return Some("Excel");
+    }
+
+    let has_office_context = contains_skill_word(text_lower, "powerpoint")
+        || contains_skill_word(text_lower, "word")
+        || contains_skill_word(text_lower, "outlook")
+        || contains_skill_word(text_lower, "google sheets")
+        || contains_skill_word(text_lower, "vba")
+        || contains_skill_word(text_lower, "quickbooks")
+        || contains_skill_word(text_lower, "sap")
+        || contains_skill_word(text_lower, "sql")
+        || text_lower.contains("spreadsheet")
+        || text_lower.contains("pivot table")
+        || text_lower.contains("microsoft office")
+        || text_lower.contains("ms office")
+        || text_lower.contains("microsoft 365")
+        || text_lower.contains("financial modeling")
+        || text_lower.contains("accounting");
+
+    if has_office_context {
+        Some("Excel")
+    } else {
+        None
+    }
+}
+
+fn check_rust_tech(text_lower: &str, in_skills_section: bool) -> Option<&'static str> {
+    if !contains_skill_word(text_lower, "rust") {
+        return None;
+    }
+    if in_skills_section {
+        return Some("Rust");
+    }
+    let has_tech = contains_skill_word(text_lower, "cargo")
+        || contains_skill_word(text_lower, "tokio")
+        || contains_skill_word(text_lower, "tauri")
+        || contains_skill_word(text_lower, "axum")
+        || contains_skill_word(text_lower, "actix")
+        || contains_skill_word(text_lower, "wasm")
+        || contains_skill_word(text_lower, "webassembly")
+        || contains_skill_word(text_lower, "c++")
+        || contains_skill_word(text_lower, "python")
+        || contains_skill_word(text_lower, "typescript")
+        || contains_skill_word(text_lower, "node.js")
+        || contains_skill_word(text_lower, "react")
+        || contains_skill_word(text_lower, "docker")
+        || contains_skill_word(text_lower, "aws")
+        || contains_skill_word(text_lower, "golang")
+        || text_lower.contains("rustlang")
+        || text_lower.contains("rust/c++");
+    if has_tech { Some("Rust") } else { None }
+}
+
+fn check_ruby_tech(text_lower: &str, in_skills_section: bool) -> Option<&'static str> {
+    if contains_skill_word(text_lower, "ruby on rails") {
+        return Some("Ruby");
+    }
+    if !contains_skill_word(text_lower, "ruby") {
+        return None;
+    }
+    if in_skills_section {
+        return Some("Ruby");
+    }
+    let has_tech = contains_skill_word(text_lower, "rails")
+        || contains_skill_word(text_lower, "rspec")
+        || contains_skill_word(text_lower, "sinatra")
+        || contains_skill_word(text_lower, "python")
+        || contains_skill_word(text_lower, "javascript")
+        || contains_skill_word(text_lower, "sql")
+        || contains_skill_word(text_lower, "java");
+    if has_tech { Some("Ruby") } else { None }
+}
+
+fn check_epic_tech(text_lower: &str, in_skills_section: bool) -> Option<&'static str> {
+    if !contains_skill_word(text_lower, "epic") {
+        return None;
+    }
+    if text_lower.contains("epic games") || text_lower.contains("unreal engine") {
+        return None;
+    }
+    let has_health = contains_skill_word(text_lower, "ehr")
+        || contains_skill_word(text_lower, "emr")
+        || contains_skill_word(text_lower, "cerner")
+        || contains_skill_word(text_lower, "meditech")
+        || contains_skill_word(text_lower, "hipaa")
+        || contains_skill_word(text_lower, "hl7")
+        || contains_skill_word(text_lower, "fhir")
+        || contains_skill_word(text_lower, "icd-10")
+        || text_lower.contains("epiccare")
+        || text_lower.contains("mychart")
+        || text_lower.contains("clinical")
+        || text_lower.contains("healthcare")
+        || text_lower.contains("hospital")
+        || text_lower.contains("patient");
+    if has_health || (in_skills_section && !text_lower.contains("agile")) {
+        Some("Epic")
+    } else {
+        None
+    }
+}
+
+fn check_lever_tech(text_lower: &str, in_skills_section: bool) -> Option<&'static str> {
+    if text_lower.contains("lever ats") || text_lower.contains("lever.co") {
+        return Some("Lever");
+    }
+    if !contains_skill_word(text_lower, "lever") || !in_skills_section {
+        return None;
+    }
+    let has_hr = contains_skill_word(text_lower, "greenhouse")
+        || contains_skill_word(text_lower, "ashby")
+        || contains_skill_word(text_lower, "workday")
+        || contains_skill_word(text_lower, "icims")
+        || contains_skill_word(text_lower, "bullhorn")
+        || contains_skill_word(text_lower, "ats")
+        || contains_skill_word(text_lower, "hris")
+        || text_lower.contains("recruit")
+        || text_lower.contains("talent")
+        || text_lower.contains("sourcing");
+    if has_hr { Some("Lever") } else { None }
+}
+
+fn check_sage_tech(text_lower: &str) -> Option<&'static str> {
+    if text_lower.contains("sage intacct") {
+        return Some("Sage Intacct");
+    }
+    if text_lower.contains("sage 50")
+        || text_lower.contains("sage 100")
+        || text_lower.contains("sage 300")
+        || text_lower.contains("sage erp")
+        || text_lower.contains("sage x3")
+    {
+        return Some("Sage");
+    }
     None
 }
 
