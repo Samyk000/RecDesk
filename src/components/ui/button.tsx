@@ -7,13 +7,15 @@ type Size = "xs" | "sm" | "md" | "icon";
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    "relative overflow-hidden bg-primary text-primary-fg shadow-raise hover:bg-primary-hover hover:shadow-float focus-visible:ring-2 focus-visible:ring-primary/40 active:bg-primary-hover",
+    "relative overflow-hidden bg-primary text-primary-fg shadow-raise hover:bg-primary-hover hover:shadow-float focus-visible:ring-2 focus-visible:ring-primary/50 active:bg-primary-hover",
   secondary:
-    "bg-surface-hover text-fg hover:bg-surface-active hover:shadow-raise border border-border active:bg-surface-active",
-  ghost: "text-fg-muted hover:text-fg hover:bg-surface-hover active:bg-surface-active",
-  outline: "border border-border text-fg hover:bg-surface-hover hover:shadow-raise active:bg-surface-active",
+    "bg-surface-hover text-fg hover:bg-surface-active hover:border-border-strong hover:shadow-raise border border-border focus-visible:ring-2 focus-visible:ring-primary/40 active:bg-surface-active",
+  ghost:
+    "text-fg-muted hover:text-fg hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary/40 active:bg-surface-active",
+  outline:
+    "border border-border bg-surface text-fg hover:bg-surface-hover hover:border-border-strong hover:shadow-raise focus-visible:ring-2 focus-visible:ring-primary/40 active:bg-surface-active",
   destructive:
-    "bg-red-500 text-white hover:bg-red-600 focus-visible:ring-2 focus-visible:ring-red-500/40 active:bg-red-600",
+    "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500/50 active:bg-red-700",
 };
 
 const sizeClasses: Record<Size, string> = {

@@ -33,23 +33,23 @@
    ============================================================ */
 :root,
 .theme-blue {
-  --bg: #f8fafc;
-  --bg-sidebar: #f1f5f9;
+  --bg: #eef2f7;
+  --bg-sidebar: #e4eaf2;
   --fg: #0f172a;
   --fg-muted: #334155;
-  --fg-subtle: #64748b;
+  --fg-subtle: #475569;
   --surface: #ffffff;
-  --surface-hover: #f1f5f9;
-  --surface-active: #e2e8f0;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
+  --surface-hover: #eef2f7;
+  --surface-active: #dce4ef;
+  --border: #cbd5e1;
+  --border-strong: #9aa7b8;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
   --primary-fg: #ffffff;
-  --selection: #2563eb;
-  --shadow-popover: 0 10px 30px -5px rgb(15 23 42 / 0.12), 0 4px 10px -2px rgb(15 23 42 / 0.06);
-  --shadow-raise: 0 1px 3px 0 rgb(15 23 42 / 0.05), 0 1px 2px -1px rgb(15 23 42 / 0.05);
-  --shadow-float: 0 12px 28px -4px rgb(15 23 42 / 0.12), 0 6px 12px -2px rgb(15 23 42 / 0.06);
+  --selection: #1d4ed8;
+  --shadow-popover: 0 10px 30px -5px rgb(15 23 42 / 0.14), 0 4px 10px -2px rgb(15 23 42 / 0.08);
+  --shadow-raise: 0 1px 3px 0 rgb(15 23 42 / 0.07), 0 1px 2px -1px rgb(15 23 42 / 0.06);
+  --shadow-float: 0 12px 28px -4px rgb(15 23 42 / 0.14), 0 6px 12px -2px rgb(15 23 42 / 0.08);
 
   color-scheme: light;
 }
@@ -59,17 +59,17 @@
   --bg: #08090c;
   --bg-sidebar: #0d0f14;
   --fg: #f8fafc;
-  --fg-muted: #94a3b8;
-  --fg-subtle: #64748b;
+  --fg-muted: #a3b1c6;
+  --fg-subtle: #8494aa;
   --surface: #12151c;
   --surface-hover: #181d26;
   --surface-active: #202632;
-  --border: #1e2430;
-  --border-strong: #2d3648;
-  --primary: #3b82f6;
-  --primary-hover: #60a5fa;
-  --primary-fg: #ffffff;
-  --selection: #3b82f6;
+  --border: #293242;
+  --border-strong: #475569;
+  --primary: #60a5fa;
+  --primary-hover: #93c5fd;
+  --primary-fg: #081226;
+  --selection: #60a5fa;
   --shadow-popover: 0 16px 36px -4px rgb(0 0 0 / 0.65), 0 6px 14px -2px rgb(0 0 0 / 0.45);
   --shadow-raise: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
   --shadow-float: 0 20px 40px -6px rgb(0 0 0 / 0.75), 0 8px 16px -2px rgb(0 0 0 / 0.55);
@@ -82,33 +82,33 @@
    Clean, authoritative fintech emerald with crisp neutrals.
    ============================================================ */
 .theme-teal {
-  --bg: #f8fafc;
-  --bg-sidebar: #f0fdf9;
+  --bg: #eef4f2;
+  --bg-sidebar: #e2efe9;
   --fg: #0f172a;
   --fg-muted: #334155;
-  --fg-subtle: #64748b;
+  --fg-subtle: #475569;
   --surface: #ffffff;
-  --surface-hover: #f0fdfa;
-  --surface-active: #ccfbf1;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --primary: #059669;
-  --primary-hover: #047857;
+  --surface-hover: #ecfdf5;
+  --surface-active: #d1fae5;
+  --border: #c7d5d0;
+  --border-strong: #92a79f;
+  --primary: #047857;
+  --primary-hover: #065f46;
   --primary-fg: #ffffff;
-  --selection: #059669;
+  --selection: #047857;
 }
 
 .dark.theme-teal {
   --bg: #070a09;
   --bg-sidebar: #0c100e;
   --fg: #f8fafc;
-  --fg-muted: #94a3b8;
-  --fg-subtle: #64748b;
+  --fg-muted: #a3b6ae;
+  --fg-subtle: #82998f;
   --surface: #101714;
   --surface-hover: #16201c;
   --surface-active: #1d2a25;
-  --border: #1a2721;
-  --border-strong: #263931;
+  --border: #24362e;
+  --border-strong: #3f5c50;
   --primary: #10b981;
   --primary-hover: #34d399;
   --primary-fg: #022c22;
@@ -120,33 +120,33 @@
    Raycast / Linear-style modern studio indigo-violet.
    ============================================================ */
 .theme-violet {
-  --bg: #f8fafc;
-  --bg-sidebar: #f5f3ff;
+  --bg: #f0eef7;
+  --bg-sidebar: #e7e3f4;
   --fg: #0f172a;
   --fg-muted: #334155;
-  --fg-subtle: #64748b;
+  --fg-subtle: #475569;
   --surface: #ffffff;
-  --surface-hover: #f5f3ff;
-  --surface-active: #ede9fe;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --primary: #6366f1;
-  --primary-hover: #4f46e5;
+  --surface-hover: #f3f0ff;
+  --surface-active: #e4ddfe;
+  --border: #d0cce0;
+  --border-strong: #9d97b8;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
   --primary-fg: #ffffff;
-  --selection: #6366f1;
+  --selection: #4f46e5;
 }
 
 .dark.theme-violet {
   --bg: #08080d;
   --bg-sidebar: #0d0d14;
   --fg: #f8fafc;
-  --fg-muted: #94a3b8;
-  --fg-subtle: #64748b;
+  --fg-muted: #a5a5bf;
+  --fg-subtle: #8787a6;
   --surface: #12121b;
   --surface-hover: #191925;
   --surface-active: #212130;
-  --border: #1f1f2e;
-  --border-strong: #2f2f45;
+  --border: #2a2a3f;
+  --border-strong: #4a4a6b;
   --primary: #818cf8;
   --primary-hover: #a5b4fc;
   --primary-fg: #1e1b4b;
@@ -158,33 +158,33 @@
    Luxury executive crimson with warm gallery neutrals.
    ============================================================ */
 .theme-rose {
-  --bg: #fafafa;
-  --bg-sidebar: #fff1f2;
+  --bg: #f5f0f2;
+  --bg-sidebar: #f3e5e8;
   --fg: #18181b;
   --fg-muted: #3f3f46;
-  --fg-subtle: #71717a;
+  --fg-subtle: #52525b;
   --surface: #ffffff;
-  --surface-hover: #fff1f2;
-  --surface-active: #ffe4e6;
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --primary: #e11d48;
-  --primary-hover: #be123c;
+  --surface-hover: #fff0f3;
+  --surface-active: #ffe0e6;
+  --border: #d8cdd1;
+  --border-strong: #a7969d;
+  --primary: #be123c;
+  --primary-hover: #9f1239;
   --primary-fg: #ffffff;
-  --selection: #e11d48;
+  --selection: #be123c;
 }
 
 .dark.theme-rose {
   --bg: #0a0809;
   --bg-sidebar: #100d0e;
   --fg: #fafafa;
-  --fg-muted: #a1a1aa;
-  --fg-subtle: #71717a;
+  --fg-muted: #b3a6ab;
+  --fg-subtle: #96858c;
   --surface: #161113;
   --surface-hover: #1f181a;
   --surface-active: #281f23;
-  --border: #251a1e;
-  --border-strong: #38262e;
+  --border: #36262c;
+  --border-strong: #593f49;
   --primary: #fb7185;
   --primary-hover: #fda4af;
   --primary-fg: #4c0519;
@@ -196,33 +196,33 @@
    Warm architectural ivory, rich bronze gold, espresso obsidian.
    ============================================================ */
 .theme-amber {
-  --bg: #faf8f5;
-  --bg-sidebar: #f5f0e8;
+  --bg: #f3efe8;
+  --bg-sidebar: #ebe3d5;
   --fg: #1c1917;
   --fg-muted: #44403c;
-  --fg-subtle: #78716c;
+  --fg-subtle: #57534e;
   --surface: #ffffff;
-  --surface-hover: #fbf7f0;
-  --surface-active: #f5edd9;
-  --border: #e7e2d9;
-  --border-strong: #d5cdbf;
-  --primary: #d97706;
-  --primary-hover: #b45309;
+  --surface-hover: #f9f3e8;
+  --surface-active: #f1e4cd;
+  --border: #d8d0c4;
+  --border-strong: #a69b8b;
+  --primary: #92400e;
+  --primary-hover: #78350f;
   --primary-fg: #ffffff;
-  --selection: #d97706;
+  --selection: #92400e;
 }
 
 .dark.theme-amber {
   --bg: #0a0907;
   --bg-sidebar: #110f0c;
   --fg: #fafaf9;
-  --fg-muted: #a8a29e;
-  --fg-subtle: #78716c;
+  --fg-muted: #b5ada3;
+  --fg-subtle: #998f84;
   --surface: #16130f;
   --surface-hover: #1e1a14;
   --surface-active: #27221b;
-  --border: #241e17;
-  --border-strong: #382e23;
+  --border: #332a21;
+  --border-strong: #574838;
   --primary: #f59e0b;
   --primary-hover: #fbbf24;
   --primary-fg: #451a03;
@@ -234,33 +234,33 @@
    Warm sunset terracotta and rich espresso stone — vibrant, inviting.
    ============================================================ */
 .theme-slate {
-  --bg: #fafafa;
-  --bg-sidebar: #fff8f5;
+  --bg: #f4efec;
+  --bg-sidebar: #ede3dc;
   --fg: #1c1917;
   --fg-muted: #44403c;
-  --fg-subtle: #78716c;
+  --fg-subtle: #57534e;
   --surface: #ffffff;
-  --surface-hover: #fff3ee;
-  --surface-active: #ffe5db;
-  --border: #f0e6e0;
-  --border-strong: #e2d2c8;
-  --primary: #ea580c;
-  --primary-hover: #c2410c;
+  --surface-hover: #fdf1eb;
+  --surface-active: #fadfd2;
+  --border: #dcd0c8;
+  --border-strong: #a9988d;
+  --primary: #c2410c;
+  --primary-hover: #9a3412;
   --primary-fg: #ffffff;
-  --selection: #ea580c;
+  --selection: #c2410c;
 }
 
 .dark.theme-slate {
   --bg: #0c0a09;
   --bg-sidebar: #13100e;
   --fg: #fafaf9;
-  --fg-muted: #a8a29e;
-  --fg-subtle: #78716c;
+  --fg-muted: #b5aba4;
+  --fg-subtle: #9a8d85;
   --surface: #1c1714;
   --surface-hover: #261f1c;
   --surface-active: #322824;
-  --border: #29211c;
-  --border-strong: #3d312a;
+  --border: #382d27;
+  --border-strong: #5e4c42;
   --primary: #fb923c;
   --primary-hover: #fdba74;
   --primary-fg: #431407;
@@ -307,7 +307,7 @@
     letter-spacing: -0.01em;
   }
   :focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--primary) 60%, transparent);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
 }

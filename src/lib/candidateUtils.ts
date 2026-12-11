@@ -25,11 +25,17 @@ export function toCandidateInput(
 import { parseSafeDate } from "./utils";
 
 const ROW_MATCHERS = {
-  legalName: { keys: ["legal_name", "name"], prefixes: ["legal name", "name", "name:", "candidate name"] },
+  legalName: {
+    keys: ["legal_name", "name"],
+    prefixes: ["candidate legal name", "legal name", "name", "name:", "candidate name"],
+  },
   email: { keys: ["email"], prefixes: ["email", "email:", "e-mail:", "email address"] },
   phone: { keys: ["phone", "mobile", "cell", "phone_number"], prefixes: ["phone", "cell", "mobile", "contact number"] },
   location: { keys: ["location", "city", "address"], prefixes: ["location", "current location", "city, state", "address"] },
-  linkedin: { keys: ["linkedin", "linkedin_url"], prefixes: ["linkedin", "linkedin profile", "linkedin url"] },
+  linkedin: {
+    keys: ["linkedin", "linkedin_url"],
+    prefixes: ["link to linkedin", "linkedin", "linkedin profile", "linkedin url"],
+  },
   title: { keys: ["current_title", "title", "job_title"], prefixes: ["current title", "job title", "title"] },
   company: { keys: ["current_company", "company", "employer"], prefixes: ["current company", "company", "current employer", "employer"] },
 };
@@ -40,14 +46,20 @@ function matchesPatterns(key: string, label: string, spec: { keys: string[]; pre
   return spec.keys.includes(k) || spec.prefixes.some((prefix) => l === prefix || l.startsWith(prefix));
 }
 
-export const isLegalNameRow = (k: string, l: string): boolean => matchesPatterns(k, l, ROW_MATCHERS.legalName);
+export const isLegalNameRow = (k: string, l: string): boolean => {
+  const combined = `${k || ""} ${l || ""}`.toLowerCase();
+  return !combined.includes("reverify") && matchesPatterns(k, l, ROW_MATCHERS.legalName);
+};
 export const isEmailRow = (k: string, l: string): boolean => matchesPatterns(k, l, ROW_MATCHERS.email);
 export const isPhoneRow = (k: string, l: string): boolean => {
   const combined = `${k || ""} ${l || ""}`.toLowerCase();
   return !combined.includes("interview") && !combined.includes("notice") && matchesPatterns(k, l, ROW_MATCHERS.phone);
 };
 export const isLocationRow = (k: string, l: string): boolean => matchesPatterns(k, l, ROW_MATCHERS.location);
-export const isLinkedinRow = (k: string, l: string): boolean => matchesPatterns(k, l, ROW_MATCHERS.linkedin);
+export const isLinkedinRow = (k: string, l: string): boolean => {
+  const combined = `${k || ""} ${l || ""}`.toLowerCase();
+  return !combined.includes("creation date") && matchesPatterns(k, l, ROW_MATCHERS.linkedin);
+};
 export const isCurrentTitleRow = (k: string, l: string): boolean => {
   const combined = `${k || ""} ${l || ""}`.toLowerCase();
   return !combined.includes("permission") && !combined.includes("resume") && !combined.includes("experience") && matchesPatterns(k, l, ROW_MATCHERS.title);
@@ -147,7 +159,7 @@ export function setPayRateInSubmissionDetails(
   const defaultPayRow = {
     id: "pay_rate",
     key: "pay_rate",
-    label: "Pay Rate/Salary:",
+    label: "Pay Rate:",
     value: newPayRate,
   };
 

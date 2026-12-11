@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowCounterClockwise,
   CaretDown,
   CaretUp,
   Check,
   CircleNotch,
-  Clock,
   Copy,
+  FloppyDisk,
   IdentificationCard,
   PencilSimple,
   Plus,
@@ -14,12 +14,19 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { useCandidate, useUpdateCandidate } from "../../hooks/useQueries";
+import { useCandidate, useJob, useUpdateCandidate } from "../../hooks/useQueries";
 import { useDebounce } from "../../hooks/useDebounce";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown";
 import { Button } from "../ui/button";
+import { ConfirmDialog } from "../common/ConfirmDialog";
 import { Spinner } from "../common/Spinner";
-import { errorMessage } from "../../lib/utils";
+import { errorMessage, escapeHtml } from "../../lib/utils";
 import {
   toCandidateInput,
   isLegalNameRow,
@@ -30,7 +37,7 @@ import {
   isCurrentTitleRow,
   isCurrentCompanyRow,
 } from "../../lib/candidateUtils";
-import type { Candidate, CandidateInput } from "../../types";
+import type { Candidate, CandidateInput, Job } from "../../types";
 
 interface Props {
   candidateId: string;
@@ -43,32 +50,41 @@ export interface SubmissionRowItem {
   key: string;
   label: string;
   value: string;
-  type?: "text" | "textarea" | "rtr";
+  type?: "text" | "textarea";
 }
 
-interface DefaultFieldDef {
+interface TemplateFieldConfig {
   key: string;
   label: string;
   defaultVal: string;
-  type?: "text" | "textarea" | "rtr";
-  fromCandidate?: (c: Candidate) => string | null | undefined;
+  type?: "text" | "textarea";
+  placeholder?: string;
+  options?: string[];
 }
 
-const CONCISE_RESUME_PERMISSION_LABEL =
-  "Permission to edit resume & align titles for client submission:";
-const CONCISE_INTERVIEW_COMMITMENT_LABEL =
-  "Availability & commitment for client interviews (next 2 weeks):";
+interface DefaultFieldDef extends TemplateFieldConfig {
+  fromCandidate?: (c: Candidate, job?: Job | null) => string | null | undefined;
+}
+
+const TEMPLATE_STORAGE_KEY = "recdesk_candidate_details_template_v1";
 
 const DEFAULT_SUBMISSION_FIELDS: DefaultFieldDef[] = [
   {
     key: "legal_name",
-    label: "Legal Name (first, last):",
+    label: "Candidate Legal Name:",
     defaultVal: "",
     fromCandidate: (c) => c.name,
   },
   {
+    key: "reverify_legal_name",
+    label: "REVERIFY LEGAL NAME:",
+    defaultVal: "",
+    placeholder: "Re-enter legal name to verify",
+    fromCandidate: (c) => c.name,
+  },
+  {
     key: "phone",
-    label: "Phone H/C:",
+    label: "Phone:",
     defaultVal: "",
     fromCandidate: (c) => c.phone,
   },
@@ -80,34 +96,66 @@ const DEFAULT_SUBMISSION_FIELDS: DefaultFieldDef[] = [
   },
   {
     key: "linkedin",
-    label: "LinkedIn:",
+    label: "Link to LinkedIn Profile:",
     defaultVal: "",
     fromCandidate: (c) => c.linkedin_url,
   },
   {
-    key: "work_status",
-    label: "Work Status:",
+    key: "linkedin_creation_date",
+    label: "LinkedIn Profile Creation Date:",
     defaultVal: "",
+    placeholder: "e.g. Jan 2018",
+  },
+  {
+    key: "us_work_authorized",
+    label: "Is the candidate legally authorized to work in the US:",
+    defaultVal: "Yes - USC",
+    options: [
+      "Yes - USC",
+      "Yes - Green Card",
+      "Yes - EAD",
+      "Yes - H1B",
+      "Yes - TN",
+      "Yes - OPT",
+      "No",
+    ],
+  },
+  {
+    key: "requires_sponsorship",
+    label: "Does the candidate require sponsorship now or in the future to work in the US:",
+    defaultVal: "No",
+    options: ["No", "Yes"],
+  },
+  {
+    key: "ssn",
+    label: "SSN:",
+    defaultVal: "",
+    placeholder: "Enter SSN",
   },
   {
     key: "dob",
-    label: "DOB (Month & Day):",
+    label: "DOB:",
     defaultVal: "",
-  },
-  {
-    key: "sin_last4",
-    label: "SIN (Last 4 digits):",
-    defaultVal: "",
-  },
-  {
-    key: "tax_term",
-    label: "T4/W2 or C2C/Incorp:",
-    defaultVal: "W2",
+    placeholder: "e.g. MM/DD or MM/DD/YYYY",
   },
   {
     key: "pay_rate",
-    label: "Pay Rate/Salary:",
+    label: "Pay Rate:",
     defaultVal: "",
+    placeholder: "$50.00/Hour (W2)",
+  },
+  {
+    key: "loaded_rate",
+    label: "Loaded rate:",
+    defaultVal: "",
+    placeholder: "57.50",
+    fromCandidate: (_c, job) => job?.pay_rate,
+  },
+  {
+    key: "job_search_activity",
+    label: "Current Job Search Activity:",
+    defaultVal: "Actively Looking",
+    options: ["Actively Looking", "Passively Looking", "Open to Offers", "Not Looking"],
   },
   {
     key: "location",
@@ -119,82 +167,84 @@ const DEFAULT_SUBMISSION_FIELDS: DefaultFieldDef[] = [
     key: "communication_skills",
     label: "Communication Skills:",
     defaultVal: "Excellent",
+    options: ["Excellent", "Very Good", "Good", "Fair"],
   },
   {
     key: "availability_start",
     label: "Availability to start:",
-    defaultVal: "Within 2 weeks",
+    defaultVal: "Immediate",
+    options: ["Immediate", "Within 1 week", "Within 2 weeks", "30 days notice"],
   },
   {
     key: "availability_interview",
     label: "Availability for a phone interview:",
-    defaultVal: "24 hours’ notice",
-  },
-  {
-    key: "resignation_form",
-    label: "Ok to sign Previous Company Resignation form",
-    defaultVal: "Yes",
-  },
-  {
-    key: "credit_check",
-    label: "Ok with Credit check – clear credit",
-    defaultVal: "Yes",
-  },
-  {
-    key: "rtr_timestamp",
-    label: "RTR (date and time stamp)",
-    defaultVal: "",
-    type: "rtr",
-  },
-  {
-    key: "business_insurance",
-    label: "Business Insurance",
-    defaultVal: "---",
-  },
-  {
-    key: "resume_permission",
-    label: CONCISE_RESUME_PERMISSION_LABEL,
-    defaultVal: "Yes",
-    type: "text",
-  },
-  {
-    key: "fte_or_contract",
-    label: "Currently in FTE or contract?",
-    defaultVal: "Contract",
-  },
-  {
-    key: "contract_extension_info",
-    label: "Contract-extension chances/current rate/range of the rate",
-    defaultVal: "Current project ending",
-    type: "textarea",
-  },
-  {
-    key: "fte_salary_reason",
-    label: "FTE-Salary-why are they ok to leave FTE for contract with no benefits?",
-    defaultVal: "--",
-  },
-  {
-    key: "interview_commitment",
-    label: CONCISE_INTERVIEW_COMMITMENT_LABEL,
-    defaultVal: "Yes",
-    type: "text",
-  },
-  {
-    key: "other_interviews_pipeline",
-    label: "Another interview/offer pipeline",
-    defaultVal: "Yes, interviews in pipeline, no offers",
-    type: "textarea",
-  },
-  {
-    key: "role_comparison",
-    label: "How does our role compare with others they are considering",
-    defaultVal: "Nothing in hand yet",
-    type: "textarea",
+    defaultVal: "24 hours notice",
+    options: ["24 hours notice", "Same day", "48 hours notice", "Flexible"],
   },
 ];
 
+const DEFAULT_FIELD_MAP = new Map<string, DefaultFieldDef>(
+  DEFAULT_SUBMISSION_FIELDS.map((f) => [f.key, f]),
+);
+
+function getActiveTemplate(): DefaultFieldDef[] {
+  try {
+    const raw = localStorage.getItem(TEMPLATE_STORAGE_KEY);
+    if (!raw) return DEFAULT_SUBMISSION_FIELDS;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return DEFAULT_SUBMISSION_FIELDS;
+    }
+    const resolved: DefaultFieldDef[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item.key !== "string" || typeof item.label !== "string") continue;
+      const base = DEFAULT_FIELD_MAP.get(item.key);
+      resolved.push({
+        key: item.key,
+        label: item.label,
+        defaultVal: typeof item.defaultVal === "string" ? item.defaultVal : (base?.defaultVal ?? ""),
+        type: item.type === "textarea" ? "textarea" : "text",
+        placeholder: typeof item.placeholder === "string" ? item.placeholder : base?.placeholder,
+        options: Array.isArray(item.options) ? item.options : base?.options,
+        fromCandidate: base?.fromCandidate,
+      });
+    }
+    return resolved.length > 0 ? resolved : DEFAULT_SUBMISSION_FIELDS;
+  } catch {
+    return DEFAULT_SUBMISSION_FIELDS;
+  }
+}
+
+function saveActiveTemplate(rows: SubmissionRowItem[]): void {
+  try {
+    const template: TemplateFieldConfig[] = rows.map((r) => {
+      const base = DEFAULT_FIELD_MAP.get(r.key);
+      return {
+        key: r.key,
+        label: r.label,
+        defaultVal: base?.defaultVal ?? "",
+        type: r.type === "textarea" ? "textarea" : "text",
+        placeholder: base?.placeholder,
+        options: base?.options,
+      };
+    });
+    localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(template));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function clearSavedTemplate(): void {
+  try {
+    localStorage.removeItem(TEMPLATE_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function SubmissionDetailsDialog({ candidateId, open, onOpenChange }: Props) {
   const { data: candidate, isLoading } = useCandidate(open ? candidateId : undefined);
+  const { data: job } = useJob(open && candidate?.job_id ? candidate.job_id : undefined);
 
   if (!open) return null;
 
@@ -206,35 +256,16 @@ export function SubmissionDetailsDialog({ candidateId, open, onOpenChange }: Pro
             <Spinner />
           </div>
         ) : (
-          <SubmissionDetailsBody key={candidate.id} candidate={candidate} />
+          <SubmissionDetailsBody key={candidate.id} candidate={candidate} job={job ?? null} />
         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-
-
-function normalizeRowLabel(key: string, label: string): string {
-  if (
-    key === "resume_permission" ||
-    label.toLowerCase().includes("permission to edit your resume")
-  ) {
-    return CONCISE_RESUME_PERMISSION_LABEL;
-  }
-  if (
-    key === "interview_commitment" ||
-    label.toLowerCase().includes("we can submit only two candidates")
-  ) {
-    return CONCISE_INTERVIEW_COMMITMENT_LABEL;
-  }
-  return label;
-}
-
 function isSkillsOrTechnologiesRow(key: string, label: string): boolean {
   const normKey = key.toLowerCase();
   const normLabel = label.trim().toLowerCase();
-  // Don't accidentally match communication_skills
   if (normKey === "communication_skills" || normLabel.startsWith("communication skills")) {
     return false;
   }
@@ -249,49 +280,28 @@ function isSkillsOrTechnologiesRow(key: string, label: string): boolean {
   );
 }
 
-function parseSubmissionRows(candidate: Candidate): SubmissionRowItem[] {
-  const savedByKey = new Map<
-    string,
-    { id?: string; label?: string; value: string; type?: "text" | "textarea" | "rtr" }
-  >();
-  const customRows: SubmissionRowItem[] = [];
+function formatLabelWithColon(label: string): string {
+  const trimmed = label.trim();
+  if (!trimmed) return "";
+  return /[:=?]$/.test(trimmed) ? trimmed : `${trimmed}:`;
+}
+
+function parseSubmissionRows(candidate: Candidate, job?: Job | null): SubmissionRowItem[] {
+  const savedByKey = new Map<string, { id?: string; value: string }>();
+  const savedByLabel = new Map<string, { id?: string; value: string }>();
 
   if (candidate.submission_details) {
     try {
       const parsed = JSON.parse(candidate.submission_details);
-
       if (Array.isArray(parsed)) {
         for (const item of parsed) {
           if (!item) continue;
           const key = (item.key || "").trim();
           const label = (item.label || "").trim();
           if (isSkillsOrTechnologiesRow(key, label)) continue;
-
-          // Check if this matches a default field by key or label
-          const matchedDefault = DEFAULT_SUBMISSION_FIELDS.find(
-            (df) =>
-              df.key === key ||
-              df.label.toLowerCase() === label.toLowerCase() ||
-              (key === "resume_permission" && label.toLowerCase().includes("permission to edit your resume")) ||
-              (key === "interview_commitment" && label.toLowerCase().includes("we can submit only two candidates"))
-          );
-
-          if (matchedDefault) {
-            savedByKey.set(matchedDefault.key, {
-              id: item.id,
-              label: normalizeRowLabel(matchedDefault.key, label || matchedDefault.label),
-              value: item.value ?? "",
-              type: item.type,
-            });
-          } else if (key || label) {
-            customRows.push({
-              id: item.id || `custom_${customRows.length + 1}`,
-              key: key || `custom_${customRows.length + 1}`,
-              label: normalizeRowLabel(key, label),
-              value: item.value ?? "",
-              type: item.type || (label && label.length > 60 ? "textarea" : "text"),
-            });
-          }
+          const value = typeof item.value === "string" ? item.value : "";
+          if (key) savedByKey.set(key, { id: item.id, value });
+          if (label) savedByLabel.set(label.toLowerCase(), { id: item.id, value });
         }
       } else if (typeof parsed === "object" && parsed !== null) {
         for (const [k, v] of Object.entries(parsed)) {
@@ -302,188 +312,264 @@ function parseSubmissionRows(candidate: Candidate): SubmissionRowItem[] {
         }
       }
     } catch {
-      // ignore
+      // ignore malformed JSON
     }
   }
 
-  // Always generate all 24 default submission fields in order
-  const defaultRows: SubmissionRowItem[] = DEFAULT_SUBMISSION_FIELDS.map((field, idx) => {
-    const saved = savedByKey.get(field.key);
-    let val = saved?.value !== undefined && saved?.value !== null ? saved.value : "";
+  const template = getActiveTemplate();
+  return template.map((field, idx) => {
+    const saved =
+      savedByKey.get(field.key) ?? savedByLabel.get(field.label.trim().toLowerCase());
+    const candVal = field.fromCandidate ? field.fromCandidate(candidate, job) : null;
 
-    // If empty or never set, prefill from core candidate profile attributes or standard default value
-    if (!val.trim()) {
-      const candVal = field.fromCandidate ? field.fromCandidate(candidate) : null;
+    let val: string;
+    if (saved) {
+      val = saved.value.trim() ? saved.value : (candVal || saved.value);
+    } else {
       val = candVal || field.defaultVal;
     }
 
     return {
       id: saved?.id || `field_${field.key}_${idx}`,
       key: field.key,
-      label: saved?.label || field.label,
+      label: field.label,
       value: val,
-      type: field.type || (field.label.length > 60 ? "textarea" : "text"),
+      type: field.type || (field.label.length > 70 ? "textarea" : "text"),
     };
   });
-
-  return [...defaultRows, ...customRows];
 }
 
-function formatCurrentTimestamp(): string {
-  const now = new Date();
-  const dateStr = now.toLocaleDateString("en-US", {
-    month: "2-digit",
-    day: "2-digit",
-    year: "2-digit",
-  });
-  const timeStr = now.toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-  const tzName =
-    (localStorage.getItem("recdesk_default_tz") as string) || "EDT";
-  return `${dateStr} ${timeStr} ${tzName}`;
-}
-
-function SubmissionDetailsBody({ candidate }: { candidate: Candidate }) {
+function SubmissionDetailsBody({
+  candidate,
+  job,
+}: {
+  candidate: Candidate;
+  job: Job | null;
+}) {
   const updateCandidate = useUpdateCandidate();
-  const [rows, setRows] = useState<SubmissionRowItem[]>(() => parseSubmissionRows(candidate));
+  const [rows, setRows] = useState<SubmissionRowItem[]>(() =>
+    parseSubmissionRows(candidate, job),
+  );
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [hasCopied, setHasCopied] = useState(false);
   const [editingLabelId, setEditingLabelId] = useState<string | null>(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
+
   const candidateRef = useRef(candidate);
   candidateRef.current = candidate;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const structureDirtyRef = useRef(false);
+  const userEditedLoadedRateRef = useRef(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const debouncedRows = useDebounce(rows, 600);
+  const debouncedRows = useDebounce(rows, 500);
+
+  // Sync rows when switching candidates
+  useEffect(() => {
+    userEditedLoadedRateRef.current = false;
+    structureDirtyRef.current = false;
+    setRows(parseSubmissionRows(candidate, job));
+    setDirty(false);
+  }, [candidate.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Prefill Loaded rate once the assigned job loads (if still empty and not edited)
+  useEffect(() => {
+    const jobPayRate = job?.pay_rate?.trim();
+    if (!jobPayRate || userEditedLoadedRateRef.current) return;
+    setRows((prev) => {
+      let changed = false;
+      const next = prev.map((r) => {
+        if (r.key === "loaded_rate" && !r.value.trim()) {
+          changed = true;
+          return { ...r, value: jobPayRate };
+        }
+        return r;
+      });
+      return changed ? next : prev;
+    });
+  }, [job?.id, job?.pay_rate]);
 
   useEffect(() => {
-    setRows(parseSubmissionRows(candidate));
-    setDirty(false);
-  }, [candidate.id]);
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    };
+  }, []);
 
-  // Handlers for modifying rows
-  const updateRows = (fn: (prev: SubmissionRowItem[]) => SubmissionRowItem[]) => {
+  const persistRows = useCallback(
+    (rowsToPersist: SubmissionRowItem[], options?: { showToast?: boolean }) => {
+      const cand = candidateRef.current;
+      const prevRaw = cand.submission_details || "[]";
+      const payloadRows = [...rowsToPersist];
+
+      // Preserve existing skills row so CandidateSkillsSection and Pipeline stay intact
+      if (cand.submission_details) {
+        try {
+          const parsed = JSON.parse(cand.submission_details);
+          if (Array.isArray(parsed)) {
+            const skillsRow = parsed.find((r: any) =>
+              isSkillsOrTechnologiesRow(r.key || "", r.label || ""),
+            );
+            if (skillsRow) {
+              payloadRows.push(skillsRow);
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      const templateChanged = structureDirtyRef.current;
+      if (templateChanged) {
+        saveActiveTemplate(rowsToPersist);
+        structureDirtyRef.current = false;
+      }
+
+      const nextRaw = JSON.stringify(payloadRows);
+      if (prevRaw === nextRaw) {
+        setDirty(false);
+        if (templateChanged) {
+          setSaveState("saved");
+          if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+          savedTimerRef.current = setTimeout(() => setSaveState("idle"), 1800);
+          if (options?.showToast) {
+            toast.success("Template updated for all candidates");
+          }
+        }
+        return;
+      }
+
+      const fieldPatch: Partial<CandidateInput> = {
+        submission_details: nextRaw,
+      };
+
+      for (const row of rowsToPersist) {
+        const key = row.key || "";
+        const label = row.label || "";
+        const val = (row.value || "").trim();
+
+        if (isLegalNameRow(key, label)) {
+          if (val && val !== (cand.name || "")) {
+            fieldPatch.name = val;
+          }
+        } else if (isEmailRow(key, label)) {
+          if (val !== (cand.email || "")) {
+            fieldPatch.email = val || null;
+          }
+        } else if (isPhoneRow(key, label)) {
+          if (val !== (cand.phone || "")) {
+            fieldPatch.phone = val || null;
+          }
+        } else if (isLocationRow(key, label)) {
+          if (val !== (cand.location || "")) {
+            fieldPatch.location = val || null;
+          }
+        } else if (isLinkedinRow(key, label)) {
+          if (val !== (cand.linkedin_url || "")) {
+            fieldPatch.linkedin_url = val || null;
+          }
+        } else if (isCurrentTitleRow(key, label)) {
+          if (val !== (cand.current_title || "")) {
+            fieldPatch.current_title = val || null;
+          }
+        } else if (isCurrentCompanyRow(key, label)) {
+          if (val !== (cand.current_company || "")) {
+            fieldPatch.current_company = val || null;
+          }
+        }
+      }
+
+      setDirty(false);
+      setSaveState("saving");
+      updateCandidate.mutate(
+        {
+          id: cand.id,
+          input: toCandidateInput(cand, fieldPatch),
+        },
+        {
+          onSuccess: () => {
+            setSaveState("saved");
+            if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+            savedTimerRef.current = setTimeout(() => setSaveState("idle"), 1800);
+            if (options?.showToast) {
+              toast.success(
+                templateChanged
+                  ? "Saved & updated template for all candidates"
+                  : "Candidate details saved",
+              );
+            }
+          },
+          onError: (err) => {
+            setSaveState("idle");
+            toast.error(errorMessage(err));
+          },
+        },
+      );
+    },
+    [updateCandidate],
+  );
+
+  // Autosave on debounced changes
+  useEffect(() => {
+    if (!dirty) return;
+    persistRows(debouncedRows);
+  }, [debouncedRows, dirty, persistRows]);
+
+  // Flush any un-debounced edits if the dialog closes right after typing/clicking
+  useEffect(() => {
+    return () => {
+      if (dirtyRef.current || structureDirtyRef.current) {
+        persistRows(rowsRef.current);
+      }
+    };
+  }, [persistRows]);
+
+  const updateRows = (
+    fn: (prev: SubmissionRowItem[]) => SubmissionRowItem[],
+    structural = false,
+  ) => {
+    if (structural) {
+      structureDirtyRef.current = true;
+    }
     setDirty(true);
     setRows(fn);
   };
 
-  // Autosave when rows or content change
-  useEffect(() => {
-    if (!dirty) return;
-    const cand = candidateRef.current;
-    const prevRaw = cand.submission_details || "[]";
-    // Preserve existing skills if present so we don't wipe them out for the candidate card
-    const rowsToSave = [...debouncedRows];
-    if (cand.submission_details) {
-      try {
-        const parsed = JSON.parse(cand.submission_details);
-        if (Array.isArray(parsed)) {
-          const skillsRow = parsed.find((r: any) =>
-            isSkillsOrTechnologiesRow(r.key || "", r.label || "")
-          );
-          if (skillsRow) {
-            rowsToSave.push(skillsRow);
-          }
-        }
-      } catch {
-        // ignore
-      }
+  const handleValueChange = (id: string, key: string, value: string) => {
+    if (key === "loaded_rate") {
+      userEditedLoadedRateRef.current = true;
     }
-    const nextRaw = JSON.stringify(rowsToSave);
-    if (prevRaw === nextRaw) return;
-
-    // Sync profile attributes if core fields are modified in this table
-    const fieldPatch: Partial<CandidateInput> = {
-      submission_details: nextRaw,
-    };
-
-    for (const row of debouncedRows) {
-      const key = row.key || "";
-      const label = row.label || "";
-      const val = (row.value || "").trim();
-
-      if (isLegalNameRow(key, label)) {
-        if (val && val !== (cand.name || "")) {
-          fieldPatch.name = val;
-        }
-      } else if (isEmailRow(key, label)) {
-        if (val !== (cand.email || "")) {
-          fieldPatch.email = val || null;
-        }
-      } else if (isPhoneRow(key, label)) {
-        if (val !== (cand.phone || "")) {
-          fieldPatch.phone = val || null;
-        }
-      } else if (isLocationRow(key, label)) {
-        if (val !== (cand.location || "")) {
-          fieldPatch.location = val || null;
-        }
-      } else if (isLinkedinRow(key, label)) {
-        if (val !== (cand.linkedin_url || "")) {
-          fieldPatch.linkedin_url = val || null;
-        }
-      } else if (isCurrentTitleRow(key, label)) {
-        if (val !== (cand.current_title || "")) {
-          fieldPatch.current_title = val || null;
-        }
-      } else if (isCurrentCompanyRow(key, label)) {
-        if (val !== (cand.current_company || "")) {
-          fieldPatch.current_company = val || null;
-        }
-      }
-    }
-
-    setSaveState("saving");
-    updateCandidate.mutate(
-      {
-        id: cand.id,
-        input: toCandidateInput(cand, fieldPatch),
-      },
-      {
-        onSuccess: () => {
-          setSaveState("saved");
-          setTimeout(() => setSaveState("idle"), 1800);
-        },
-        onError: (err) => {
-          setSaveState("idle");
-          toast.error(errorMessage(err));
-        },
-      },
-    );
-  }, [debouncedRows, dirty]);
-
-  // Handlers for modifying rows
-  const handleValueChange = (id: string, value: string) => {
-    updateRows((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, value } : r)),
-    );
+    updateRows((prev) => prev.map((r) => (r.id === id ? { ...r, value } : r)));
   };
 
   const handleLabelChange = (id: string, label: string) => {
-    updateRows((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, label } : r)),
+    updateRows(
+      (prev) => prev.map((r) => (r.id === id ? { ...r, label } : r)),
+      true,
     );
   };
 
   const handleAddRow = () => {
-    const newId = `custom_${Date.now()}`;
+    const stamp = Date.now();
+    const newId = `custom_${stamp}`;
     const newRow: SubmissionRowItem = {
       id: newId,
-      key: `custom_${rows.length + 1}`,
+      key: `custom_${stamp}`,
       label: "New Field:",
       value: "",
       type: "text",
     };
-    updateRows((prev) => [...prev, newRow]);
+    updateRows((prev) => [...prev, newRow], true);
     setEditingLabelId(newId);
-    toast.success("Added new row to table");
   };
 
   const handleDeleteRow = (id: string) => {
-    updateRows((prev) => prev.filter((r) => r.id !== id));
-    toast.success("Row removed");
+    updateRows((prev) => prev.filter((r) => r.id !== id), true);
   };
 
   const handleMoveRow = (index: number, direction: "up" | "down") => {
@@ -499,107 +585,97 @@ function SubmissionDetailsBody({ candidate }: { candidate: Candidate }) {
       const [moved] = next.splice(index, 1);
       next.splice(targetIndex, 0, moved);
       return next;
+    }, true);
+  };
+
+  const handleConfirmReset = () => {
+    setConfirmResetOpen(false);
+    clearSavedTemplate();
+    userEditedLoadedRateRef.current = false;
+    structureDirtyRef.current = true;
+    const defaults: SubmissionRowItem[] = DEFAULT_SUBMISSION_FIELDS.map((field, idx) => ({
+      id: `field_${field.key}_${idx}`,
+      key: field.key,
+      label: field.label,
+      value: field.fromCandidate
+        ? field.fromCandidate(candidate, job) || field.defaultVal
+        : field.defaultVal,
+      type: field.type || (field.label.length > 70 ? "textarea" : "text"),
+    }));
+    setRows(defaults);
+    setDirty(true);
+    persistRows(defaults, { showToast: true });
+  };
+
+  const handleSaveClick = () => {
+    persistRows(rowsRef.current, { showToast: true });
+  };
+
+  // Copy in clean non-table Label: Value format (both plain text and HTML)
+  const handleCopyDetails = async () => {
+    const lines = rows.map((r) => {
+      const lbl = formatLabelWithColon(r.label);
+      const val = (r.value || "").trim();
+      return { lbl, val };
     });
-  };
 
-  const handleResetDefaults = () => {
-    if (window.confirm("Reset all table rows to the default recruitment submission fields?")) {
-      const defaults = DEFAULT_SUBMISSION_FIELDS.map((field, idx) => ({
-        id: `field_${field.key}_${idx}`,
-        key: field.key,
-        label: field.label,
-        value: field.fromCandidate
-          ? field.fromCandidate(candidate) || field.defaultVal
-          : field.defaultVal,
-        type: field.type || (field.label.length > 60 ? "textarea" : "text"),
-      }));
-      updateRows(() => defaults);
-      toast.success("Table reset to standard template");
-    }
-  };
+    const plainText = lines
+      .map(({ lbl, val }) => (val ? `${lbl} ${val}` : lbl))
+      .join("\n");
 
-  const stampRTR = (id: string) => {
-    const stamped = formatCurrentTimestamp();
-    handleValueChange(id, stamped);
-    toast.success(`RTR stamped: ${stamped}`);
-  };
-
-  // Build clean HTML table & Plain text table for clipboard
-  const handleCopyTable = async () => {
-    // 1. Generate clean HTML table with compact fixed width for Word/Emails
-    const rowsHtml = rows
-      .map((r) => {
-        const val = (r.value || "").trim();
-        const formattedLabel = r.label.replace(/\n/g, "<br/>");
-        const formattedVal = val.replace(/\n/g, "<br/>") || "&nbsp;";
-        return `<tr>
-  <td style="border: 1px solid #d1d5db; padding: 4px 8px; font-weight: 600; vertical-align: top; background-color: #fafafa; width: 200px; max-width: 200px; line-height: 1.35;">${formattedLabel}</td>
-  <td style="border: 1px solid #d1d5db; padding: 4px 8px; vertical-align: top; width: 360px; max-width: 360px; line-height: 1.35;">${formattedVal}</td>
-</tr>`;
+    const htmlLines = lines
+      .map(({ lbl, val }) => {
+        const safeLbl = escapeHtml(lbl);
+        const safeVal = val ? escapeHtml(val).replace(/\n/g, "<br/>") : "";
+        return `<div><strong>${safeLbl}</strong>${safeVal ? ` ${safeVal}` : ""}</div>`;
       })
       .join("\n");
 
-    const fullHtml = `<table style="border-collapse: collapse; width: 560px; max-width: 560px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12.5px; color: #111827; line-height: 1.35; margin: 0; padding: 0;">
-  <thead>
-    <tr>
-      <th colspan="2" style="border: 1px solid #d1d5db; background-color: #f3f4f6; padding: 6px 10px; text-align: left; font-weight: 700; font-size: 13px;">Candidate Details:</th>
-    </tr>
-  </thead>
-  <tbody>
-${rowsHtml}
-  </tbody>
-</table>`;
-
-    // 2. Generate clean Plain Text table
-    const plainRows = rows
-      .map((r) => {
-        const val = (r.value || "").trim();
-        return `${r.label}\t${val}`;
-      })
-      .join("\n");
-    const fullText = `Candidate Details:\n${plainRows}`;
+    const fullHtml = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 13px; color: #111827; line-height: 1.55;">\n${htmlLines}\n</div>`;
 
     try {
       if (navigator.clipboard && window.ClipboardItem) {
         const htmlBlob = new Blob([fullHtml], { type: "text/html" });
-        const textBlob = new Blob([fullText], { type: "text/plain" });
-        const clipboardItem = new ClipboardItem({
-          "text/html": htmlBlob,
-          "text/plain": textBlob,
-        });
-        await navigator.clipboard.write([clipboardItem]);
+        const textBlob = new Blob([plainText], { type: "text/plain" });
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": htmlBlob,
+            "text/plain": textBlob,
+          }),
+        ]);
       } else {
-        await navigator.clipboard.writeText(fullText);
+        await navigator.clipboard.writeText(plainText);
       }
       setHasCopied(true);
-      toast.success("Candidate Details table copied to clipboard!");
-      setTimeout(() => setHasCopied(false), 2000);
+      toast.success("Candidate details copied to clipboard!");
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setHasCopied(false), 2000);
     } catch {
-      toast.error("Failed to copy table to clipboard");
+      toast.error("Failed to copy candidate details");
     }
   };
 
+  const templateMetaMap = new Map(getActiveTemplate().map((f) => [f.key, f]));
+
   return (
     <>
-      {/* Header bar - with Copy Table button placed directly left of the close icon */}
+      {/* Header bar — no candidate name shown */}
       <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-5 py-3 pr-11">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <IdentificationCard className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <DialogTitle className="text-[13.5px] font-semibold text-fg flex items-center gap-1.5 truncate">
-              <span className="truncate">{candidate.name}</span>
-              <span className="text-xs font-normal text-fg-subtle">·</span>
-              <span className="text-xs font-normal text-fg-muted">Candidate Details Table</span>
+            <DialogTitle className="text-[13.5px] font-semibold text-fg truncate">
+              Candidate Details
             </DialogTitle>
             <p className="text-[11px] text-fg-subtle">
-              Editable submission fields
+              Row additions &amp; deletions apply across all candidates when saved
             </p>
           </div>
         </div>
 
-        {/* Action Controls: Autosave Badge + Copy Table Button */}
+        {/* Action Controls: Autosave Badge + Save + Copy */}
         <div className="flex items-center gap-2 shrink-0">
           {saveState === "saving" && (
             <span className="flex items-center gap-1 text-[11px] text-fg-subtle">
@@ -614,21 +690,32 @@ ${rowsHtml}
             </span>
           )}
 
-          {/* Copy Table Button */}
           <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={handleSaveClick}
+            className="h-7 gap-1.5 px-2.5 text-xs font-medium cursor-pointer"
+          >
+            <FloppyDisk className="h-3.5 w-3.5" />
+            Save
+          </Button>
+
+          <Button
+            type="button"
             size="sm"
             variant="primary"
-            onClick={handleCopyTable}
+            onClick={handleCopyDetails}
             className="h-7 gap-1.5 px-3 text-xs shadow-sm font-medium cursor-pointer"
           >
             {hasCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {hasCopied ? "Copied Table!" : "Copy Table"}
+            {hasCopied ? "Copied!" : "Copy Details"}
           </Button>
         </div>
       </div>
 
-      {/* 2-Column Table Form */}
-      <div className="flex-1 overflow-y-auto p-3.5 bg-background scrollbar-thin">
+      {/* Candidate Details Rows */}
+      <div className="flex-1 overflow-y-auto p-3.5 bg-bg scrollbar-thin">
         <div className="rounded-lg border border-border bg-surface shadow-xs overflow-hidden">
           <div className="bg-surface-hover/60 px-3.5 py-1.5 border-b border-border text-[12px] font-semibold text-fg flex items-center justify-between">
             <div className="flex items-center gap-1.5">
@@ -638,23 +725,26 @@ ${rowsHtml}
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleResetDefaults}
+                onClick={() => setConfirmResetOpen(true)}
                 className="flex items-center gap-1 text-[10.5px] text-fg-subtle hover:text-fg transition-colors cursor-pointer"
-                title="Reset rows to standard template"
+                title="Reset rows to default Candidate Details template"
               >
                 <ArrowCounterClockwise className="h-3 w-3" />
                 <span>Reset Template</span>
               </button>
               <span className="text-border text-xs">|</span>
-              <span className="text-[10.5px] text-fg-subtle">{rows.length} rows</span>
+              <span className="text-[10.5px] text-fg-subtle">{rows.length} fields</span>
             </div>
           </div>
 
           <div className="divide-y divide-border">
             {rows.map((r, idx) => {
               const val = r.value || "";
-              const isRtr = r.type === "rtr" || r.key.includes("rtr");
-              const isTextarea = r.type === "textarea" || r.label.length > 55 || val.includes("\n");
+              const fieldMeta =
+                DEFAULT_FIELD_MAP.get(r.key) ?? templateMetaMap.get(r.key);
+              const options = fieldMeta?.options;
+              const placeholder = fieldMeta?.placeholder || "Enter details…";
+              const isTextarea = r.type === "textarea" || val.includes("\n");
               const isEditingLabel = editingLabelId === r.id;
 
               return (
@@ -664,8 +754,8 @@ ${rowsHtml}
                     idx % 2 === 1 ? "bg-surface-hover/10" : ""
                   }`}
                 >
-                  {/* Left Column: Label (38% width) - Editable on click */}
-                  <div className="w-[38%] shrink-0 p-2 sm:p-2.5 border-r border-border self-stretch flex items-center justify-between gap-1">
+                  {/* Left Column: Label (42% width) - Editable on click */}
+                  <div className="w-[42%] shrink-0 p-2 sm:p-2.5 border-r border-border self-stretch flex items-center justify-between gap-1">
                     {isEditingLabel ? (
                       <div className="flex flex-1 items-center gap-1">
                         <textarea
@@ -675,7 +765,7 @@ ${rowsHtml}
                           onBlur={() => setEditingLabelId(null)}
                           autoFocus
                           placeholder="Field label…"
-                          className="w-full rounded border border-primary bg-background px-1.5 py-0.5 text-[11px] font-medium text-fg outline-none"
+                          className="w-full rounded border border-primary bg-surface px-1.5 py-0.5 text-[11px] font-medium text-fg outline-none"
                         />
                         <button
                           type="button"
@@ -690,7 +780,7 @@ ${rowsHtml}
                       <div
                         onClick={() => setEditingLabelId(r.id)}
                         className="group/lbl flex flex-1 items-center justify-between gap-1 cursor-pointer select-none rounded px-1 py-0.5 -mx-1 hover:bg-surface-hover/60"
-                        title="Click to edit question / field label"
+                        title="Click to edit field label"
                       >
                         <p className="text-[11.5px] font-medium text-fg whitespace-pre-line leading-snug">
                           {r.label}
@@ -700,51 +790,58 @@ ${rowsHtml}
                     )}
                   </div>
 
-                  {/* Right Column: Input / Details (62% width) */}
-                  <div className="w-[62%] min-w-0 p-1.5 sm:p-2 relative flex items-center gap-1.5">
-                    <div className="flex-1 min-w-0">
-                      {isRtr ? (
-                        <div className="flex items-center gap-1.5">
-                          <input
-                            type="text"
-                            value={val}
-                            onChange={(e) => handleValueChange(r.id, e.target.value)}
-                            placeholder="e.g. 09/30/26 10:19 AM EDT"
-                            className="h-7.5 flex-1 rounded border border-border/70 bg-background/80 px-2 text-[11.5px] text-fg placeholder:text-fg-subtle outline-none transition-colors focus:border-primary focus:bg-background focus:ring-1 focus:ring-primary"
-                          />
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => stampRTR(r.id)}
-                            className="h-7.5 shrink-0 gap-1 text-[10.5px] px-2 font-medium cursor-pointer"
-                            title="Stamp current date, time, and timezone"
-                          >
-                            <Clock className="h-3 w-3 text-primary" />
-                            Stamp
-                          </Button>
-                        </div>
-                      ) : isTextarea ? (
+                  {/* Right Column: Input / Presets (58% width) */}
+                  <div className="w-[58%] min-w-0 p-1.5 sm:p-2 relative flex items-center gap-1.5">
+                    <div className="flex-1 min-w-0 flex items-center gap-1">
+                      {isTextarea ? (
                         <textarea
                           rows={2}
                           value={val}
-                          onChange={(e) => handleValueChange(r.id, e.target.value)}
-                          placeholder="Enter details…"
-                          className="w-full min-h-[32px] resize-y rounded border border-border/70 bg-background/80 px-2 py-1 text-[11.5px] leading-relaxed text-fg placeholder:text-fg-subtle outline-none transition-colors focus:border-primary focus:bg-background focus:ring-1 focus:ring-primary"
+                          onChange={(e) => handleValueChange(r.id, r.key, e.target.value)}
+                          placeholder={placeholder}
+                          className="w-full min-h-[32px] resize-y rounded border border-border-strong bg-surface px-2 py-1 text-[11.5px] leading-relaxed text-fg placeholder:text-fg-subtle outline-none transition-colors hover:border-fg-subtle focus:border-primary focus:ring-2 focus:ring-primary/25"
                         />
                       ) : (
                         <input
                           type="text"
                           value={val}
-                          onChange={(e) => handleValueChange(r.id, e.target.value)}
-                          placeholder="Enter details…"
-                          className="h-7.5 w-full rounded border border-border/70 bg-background/80 px-2 text-[11.5px] text-fg placeholder:text-fg-subtle outline-none transition-colors focus:border-primary focus:bg-background focus:ring-1 focus:ring-primary"
+                          onChange={(e) => handleValueChange(r.id, r.key, e.target.value)}
+                          placeholder={placeholder}
+                          className="h-7.5 w-full min-w-0 rounded border border-border-strong bg-surface px-2 text-[11.5px] text-fg placeholder:text-fg-subtle outline-none transition-colors hover:border-fg-subtle focus:border-primary focus:ring-2 focus:ring-primary/25"
                         />
+                      )}
+
+                      {options && options.length > 0 && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className="flex h-7.5 w-7 shrink-0 items-center justify-center rounded border border-border-strong bg-surface text-fg-subtle hover:border-fg-subtle hover:bg-surface-hover hover:text-fg transition-colors cursor-pointer"
+                              title="Choose preset option"
+                            >
+                              <CaretDown className="h-3 w-3" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="min-w-[160px]">
+                            {options.map((opt) => (
+                              <DropdownMenuItem
+                                key={opt}
+                                onClick={() => handleValueChange(r.id, r.key, opt)}
+                                className="flex items-center justify-between gap-2 text-xs"
+                              >
+                                <span>{opt}</span>
+                                {val.trim() === opt && (
+                                  <Check className="h-3 w-3 text-primary shrink-0" />
+                                )}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       )}
                     </div>
 
-                    {/* Row Order & Delete Tools on Hover */}
-                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                    {/* Row Order & Delete Tools */}
+                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0">
                       <button
                         type="button"
                         disabled={idx === 0}
@@ -778,7 +875,7 @@ ${rowsHtml}
             })}
           </div>
 
-          {/* Add Row Button at bottom of table */}
+          {/* Add Row Button at bottom */}
           <div className="p-2.5 bg-surface-hover/30 border-t border-border flex items-center justify-between">
             <Button
               type="button"
@@ -791,11 +888,20 @@ ${rowsHtml}
               Add New Row / Field
             </Button>
             <span className="text-[10.5px] text-fg-subtle">
-              Autosaves continuously · Formatted for client submission
+              Autosaves · Copy outputs clean Label: Value lines
             </span>
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        onOpenChange={setConfirmResetOpen}
+        title="Reset Candidate Details Template?"
+        description="This restores the default 17 Candidate Details fields across all candidates and resets empty/default values for this candidate."
+        confirmLabel="Reset Template"
+        onConfirm={handleConfirmReset}
+      />
     </>
   );
 }

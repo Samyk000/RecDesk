@@ -178,7 +178,7 @@ export function ContactField({
   };
 
   return (
-    <div className="flex h-9 items-center gap-1.5 rounded-lg border border-border/80 bg-surface px-2.5 transition-all hover:border-border focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20 shadow-2xs">
+    <div className="flex h-9 items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 transition-all hover:border-fg-subtle focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 shadow-2xs">
       {icon}
       <input
         value={draft}
@@ -235,7 +235,7 @@ export function LinkedInField({
   };
 
   return (
-    <div className="flex h-9 items-center gap-1.5 rounded-lg border border-border/80 bg-surface px-2.5 transition-all hover:border-border focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20 shadow-2xs">
+    <div className="flex h-9 items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 transition-all hover:border-fg-subtle focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25 shadow-2xs">
       <input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}

@@ -938,7 +938,7 @@ function CandidatePanelBody({
                     (e.target as HTMLInputElement).blur();
                   }
                 }}
-                className="h-8.5 w-full rounded-lg border border-border/70 bg-surface px-2.5 text-[11.5px] text-fg outline-none transition-colors focus:border-red-500/50"
+                className="h-8.5 w-full rounded-lg border border-border-strong bg-surface px-2.5 text-[11.5px] text-fg placeholder:text-fg-subtle outline-none transition-colors hover:border-fg-subtle focus:border-red-500 focus:ring-2 focus:ring-red-500/20"
               />
             </div>
           )}
@@ -964,7 +964,7 @@ function CandidatePanelBody({
             }}
             placeholder="Add notes about this candidate…"
             rows={3}
-            className="w-full rounded-xl border border-border/70 bg-surface px-3 py-2 text-xs text-fg placeholder:text-fg-subtle/70 outline-none transition-colors focus:border-primary/60 focus:ring-1 focus:ring-primary/20 resize-y min-h-[70px] max-h-36 scrollbar-thin"
+            className="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none transition-colors hover:border-fg-subtle focus:border-primary focus:ring-2 focus:ring-primary/25 resize-y min-h-[70px] max-h-36 scrollbar-thin"
           />
         </div>
 
