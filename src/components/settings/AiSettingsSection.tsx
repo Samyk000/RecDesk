@@ -726,7 +726,7 @@ export function AiSettingsSection() {
                 <div className="rounded-xl border border-border/70 bg-bg/50 px-3 py-2.5 text-[11.5px] text-fg-muted space-y-1">
                   <p className="font-medium text-fg">Status-Only Re-Sync Protection</p>
                   <p>
-                    New jobs import title, client, status, location, work model, engagement, max rates, and job URL. Existing RecDesk jobs keep your manual edits untouched — re-fetching only updates Status if it changed.
+                    New jobs import title, client, status, location, work model, engagement, pay/bill rates, and job URL. Existing RecDesk jobs keep your manual edits untouched — re-fetching only updates Status if it changed.
                   </p>
                 </div>
               </div>

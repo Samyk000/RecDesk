@@ -355,20 +355,31 @@ pub fn normalize_rate_string(raw: &str) -> Option<String> {
     static RE_NUM: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\d[\d,]*(?:\.\d+)?").expect("valid rate number regex"));
 
-    let mut best: Option<(f64, String)> = None;
+    let mut nums: Vec<(f64, String)> = Vec::new();
     for m in RE_NUM.find_iter(&t) {
         let raw_num = m.as_str().replace(',', "");
         if let Ok(val) = raw_num.parse::<f64>() {
-            if val <= 0.0 {
-                continue;
-            }
-            if best.as_ref().is_none_or(|(cur, _)| val >= *cur) {
-                best = Some((val, raw_num));
+            if val > 0.0 {
+                nums.push((val, raw_num));
             }
         }
     }
 
-    best.map(|(_, num_str)| format!("${num_str}{unit}"))
+    match nums.len() {
+        0 => None,
+        1 => Some(format!("${}{unit}", nums[0].1)),
+        _ => {
+            let first = &nums[0];
+            let last = &nums[nums.len() - 1];
+            if (first.0 - last.0).abs() < f64::EPSILON {
+                Some(format!("${}{unit}", first.1))
+            } else if first.0 <= last.0 {
+                Some(format!("${}-${}{unit}", first.1, last.1))
+            } else {
+                Some(format!("${}-${}{unit}", last.1, first.1))
+            }
+        }
+    }
 }
 
 pub fn normalize_job_url(raw: &str) -> Option<String> {

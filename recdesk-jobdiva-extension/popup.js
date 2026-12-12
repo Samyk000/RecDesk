@@ -297,10 +297,6 @@ async function syncToRecDesk() {
 }
 
 el("btn-primary").addEventListener("click", syncToRecDesk);
-el("btn-copy").addEventListener("click", async () => {
-  await navigator.clipboard.writeText(JSON.stringify(buildPayload()));
-  showBanner("Copied JobDiva payload to clipboard.", "ok");
-});
 el("open-options").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
 for (const id of ["f-status", "f-contract", "f-payrate", "f-billrate", "f-location", "f-workmodel", "f-title", "f-joburl"]) {

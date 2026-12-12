@@ -2088,12 +2088,16 @@ Applied rust prevention coatings on industrial parts and echoed customer feedbac
             Some("$76.09/hr")
         );
         assert_eq!(
-            normalize_rate_string("50 - 68 / Hour").as_deref(),
-            Some("$68/hr")
+            normalize_rate_string("75 - 95 / Hour").as_deref(),
+            Some("$75-$95/hr")
+        );
+        assert_eq!(
+            normalize_rate_string("50 - 70 / Hour").as_deref(),
+            Some("$50-$70/hr")
         );
         assert_eq!(
             normalize_rate_string("$40.00 - $56.00/Hour").as_deref(),
-            Some("$56.00/hr")
+            Some("$40.00-$56.00/hr")
         );
         assert_eq!(normalize_rate_string("$X - $1"), None);
     }
@@ -2121,8 +2125,8 @@ Applied rust prevention coatings on industrial parts and echoed customer feedbac
         assert_eq!(norm.job_id.as_deref(), Some("26-21082"));
         assert_eq!(norm.title.as_deref(), Some("Instructional Designer"));
         assert_eq!(norm.client_name.as_deref(), Some("GEICO"));
-        assert_eq!(norm.bill_rate.as_deref(), Some("$80.00/hr"));
-        assert_eq!(norm.pay_rate.as_deref(), Some("$56.00/hr"));
+        assert_eq!(norm.bill_rate.as_deref(), Some("$77.00-$80.00/hr"));
+        assert_eq!(norm.pay_rate.as_deref(), Some("$52.00-$56.00/hr"));
         assert_eq!(norm.work_model.as_deref(), Some("Remote"));
         assert_eq!(norm.contract_type.as_deref(), Some("Contract-to-Hire"));
         assert_eq!(norm.status.as_deref(), Some("on_hold"));
@@ -2170,8 +2174,8 @@ Applied rust prevention coatings on industrial parts and echoed customer feedbac
         assert!(!created.ai_used);
         assert_eq!(created.job.client_name, "GEICO");
         assert_eq!(created.job.job.status, "active");
-        assert_eq!(created.job.job.bill_rate.as_deref(), Some("$80.00/hr"));
-        assert_eq!(created.job.job.pay_rate.as_deref(), Some("$56.00/hr"));
+        assert_eq!(created.job.job.bill_rate.as_deref(), Some("$77.00-$80.00/hr"));
+        assert_eq!(created.job.job.pay_rate.as_deref(), Some("$52.00-$56.00/hr"));
         assert_eq!(
             created.job.job.job_url.as_deref(),
             Some("https://www1.jobdiva.com/employers/open_rfq.jsp?rfqid=111")

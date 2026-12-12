@@ -90,8 +90,8 @@
     return candidates.find((c) => !isArrowOrJunk(c) && c.length <= 30) || "";
   }
 
-  // Strictly extract visible numeric rate inputs and always pick the MAXIMUM rate (e.g. 50 - 68 -> $68/hr)
-  function extractMaxRateFromCell(cell) {
+  // Extract visible numeric rate inputs; preserves ranges like "$75-$95/hr" or single "$76.09/hr"
+  function extractRateFromCell(cell) {
     if (!cell) return "";
     const validRateRe = /^\$?\s*\d[\d,]*(?:\.\d+)?$/;
     const nums = [];
@@ -112,11 +112,6 @@
 
     if (nums.length === 0) return "";
 
-    let best = nums[0];
-    for (const item of nums) {
-      if (item.val >= best.val) best = item;
-    }
-
     let unit = "/hr";
     const selects = Array.from(cell.querySelectorAll("select")).filter(isVisible);
     const cellText = stripArrows(cell.innerText || cell.textContent).toLowerCase();
@@ -134,7 +129,12 @@
       else if (cellText.includes("week") || cellText.includes("/wk")) unit = "/wk";
     }
 
-    return `$${best.text}${unit}`;
+    if (nums.length === 1 || nums[0].val === nums[nums.length - 1].val) {
+      return `$${nums[0].text}${unit}`;
+    }
+    const low = nums[0].val <= nums[nums.length - 1].val ? nums[0] : nums[nums.length - 1];
+    const high = nums[0].val <= nums[nums.length - 1].val ? nums[nums.length - 1] : nums[0];
+    return `$${low.text}-$${high.text}${unit}`;
   }
 
   function findValueCell(labelEl) {
@@ -222,10 +222,10 @@
       } else if (label.startsWith("onsite/remote")) {
         if (!out.work_model) out.work_model = readCellControlValue(valCell);
       } else if (label.startsWith("bill rate")) {
-        const r = extractMaxRateFromCell(valCell);
+        const r = extractRateFromCell(valCell);
         if (r) out.bill_rate = r;
       } else if (label.startsWith("pay rate")) {
-        const r = extractMaxRateFromCell(valCell);
+        const r = extractRateFromCell(valCell);
         if (r) out.pay_rate = r;
       }
     }
