@@ -12,12 +12,16 @@ pub const JOB_SELECT: &str = r#"
   SELECT j.id, j.client_id, j.job_id, j.title, j.location, j.work_model, j.contract_type,
          j.status, j.refined_jd, j.boolean_strings, j.candidate_pitch,
          j.screening_questions, j.notes, j.created_at, j.updated_at, j.closed_at, j.sort_order,
-         j.bill_rate, j.pay_rate,
+         j.bill_rate, j.pay_rate, j.job_url,
          c.name,
          (SELECT COUNT(*) FROM candidates ca WHERE ca.job_id = j.id),
          (SELECT COUNT(*) FROM candidates ca WHERE ca.job_id = j.id AND ca.submission_status = 'placed')
   FROM jobs j JOIN clients c ON c.id = j.client_id
 "#;
+
+pub fn get_job_in(conn: &rusqlite::Connection, id: &str) -> AppResult<JobWithStats> {
+    fetch_job(conn, id)
+}
 
 fn fetch_job(conn: &rusqlite::Connection, id: &str) -> AppResult<JobWithStats> {
     let sql = format!("{JOB_SELECT} WHERE j.id = ?1");
@@ -114,8 +118,7 @@ fn normalize_status(raw: &str) -> String {
     }
 }
 
-#[tauri::command]
-pub fn create_job(state: State<'_, AppState>, input: JobInput) -> AppResult<JobWithStats> {
+pub fn create_job_in(conn: &rusqlite::Connection, input: JobInput) -> AppResult<JobWithStats> {
     let client_id = input.client_id.unwrap_or_default().trim().to_string();
     if client_id.is_empty() {
         return Err("Client is required".into());
@@ -130,7 +133,6 @@ pub fn create_job(state: State<'_, AppState>, input: JobInput) -> AppResult<JobW
     }
     let status = normalize_status(input.status.flatten().as_deref().unwrap_or("active"));
 
-    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
     let mut closed_at = input.closed_at.flatten();
     if status == "closed" && closed_at.is_none() {
         closed_at = Some(now());
@@ -141,10 +143,10 @@ pub fn create_job(state: State<'_, AppState>, input: JobInput) -> AppResult<JobW
     let ts = now();
     conn.execute(
         "INSERT INTO jobs (id, client_id, job_id, title, location, work_model, contract_type,
-                          bill_rate, pay_rate,
+                          bill_rate, pay_rate, job_url,
                           status, refined_jd, boolean_strings, candidate_pitch,
                           screening_questions, notes, created_at, updated_at, closed_at, sort_order)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?16, ?17, ?18)",
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?17, ?18, ?19)",
         params![
             id,
             client_id,
@@ -155,6 +157,7 @@ pub fn create_job(state: State<'_, AppState>, input: JobInput) -> AppResult<JobW
             input.contract_type.flatten(),
             input.bill_rate.flatten(),
             input.pay_rate.flatten(),
+            input.job_url.flatten(),
             status,
             input.refined_jd.flatten(),
             serialize_bools(&boolean_strings),
@@ -166,7 +169,13 @@ pub fn create_job(state: State<'_, AppState>, input: JobInput) -> AppResult<JobW
             conn.query_row("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM jobs", [], |r| r.get::<_, i64>(0))?
         ],
     )?;
-    fetch_job(&conn, &id)
+    fetch_job(conn, &id)
+}
+
+#[tauri::command]
+pub fn create_job(state: State<'_, AppState>, input: JobInput) -> AppResult<JobWithStats> {
+    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
+    create_job_in(&conn, input)
 }
 
 #[tauri::command]
@@ -225,6 +234,7 @@ pub fn update_job_in(
     set_if_present!("contract_type", input.contract_type);
     set_if_present!("bill_rate", input.bill_rate);
     set_if_present!("pay_rate", input.pay_rate);
+    set_if_present!("job_url", input.job_url);
     set_if_present!("refined_jd", input.refined_jd);
     set_if_present!("candidate_pitch", input.candidate_pitch);
     set_if_present!("notes", input.notes);

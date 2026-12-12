@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "RecDesk — JobDiva Bridge",
+  "version": "1.2.0",
+  "description": "Extract JobDiva requisitions and sync status, max rates, location, engagement, and job URL directly into RecDesk.",
+  "icons": {
+    "32": "icons/icon32.png",
+    "64": "icons/icon64.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Sync Job to RecDesk",
+    "default_icon": {
+      "32": "icons/icon32.png",
+      "64": "icons/icon64.png"
+    }
+  },
+  "options_page": "options.html"
+}

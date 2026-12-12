@@ -51,13 +51,11 @@ pub fn get_client(state: State<'_, AppState>, id: String) -> AppResult<ClientWit
         })
 }
 
-#[tauri::command]
-pub fn create_client(state: State<'_, AppState>, input: ClientInput) -> AppResult<Client> {
+pub fn create_client_in(conn: &rusqlite::Connection, input: &ClientInput) -> AppResult<Client> {
     let name = input.name.trim().to_string();
     if name.is_empty() {
         return Err("Client name cannot be empty".into());
     }
-    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
     let id = new_id();
     let ts = now();
     conn.execute(
@@ -81,6 +79,12 @@ pub fn create_client(state: State<'_, AppState>, input: ClientInput) -> AppResul
         row_to_client,
     )?;
     Ok(client)
+}
+
+#[tauri::command]
+pub fn create_client(state: State<'_, AppState>, input: ClientInput) -> AppResult<Client> {
+    let conn = state.db.lock().map_err(|e| AppError::Msg(e.to_string()))?;
+    create_client_in(&conn, &input)
 }
 
 #[tauri::command]

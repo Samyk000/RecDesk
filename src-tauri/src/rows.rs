@@ -73,6 +73,7 @@ pub fn row_to_job(row: &Row) -> rusqlite::Result<Job> {
         contract_type: row.get(6)?,
         bill_rate: row.get(17)?,
         pay_rate: row.get(18)?,
+        job_url: row.get(19).unwrap_or(None),
         status: row.get(7)?,
         refined_jd: row.get(8)?,
         boolean_strings: parse_bools(bools_raw),
@@ -86,13 +87,13 @@ pub fn row_to_job(row: &Row) -> rusqlite::Result<Job> {
     })
 }
 
-// Job + client_name + candidate_count + placed_count (indices 19, 20, 21 appended after job fields)
+// Job + client_name + candidate_count + placed_count (indices 20, 21, 22 appended after job fields)
 pub fn row_to_job_with_stats(row: &Row) -> rusqlite::Result<JobWithStats> {
     Ok(JobWithStats {
         job: row_to_job(row)?,
-        client_name: row.get(19)?,
-        candidate_count: row.get(20)?,
-        placed_count: row.get(21)?,
+        client_name: row.get(20)?,
+        candidate_count: row.get(21)?,
+        placed_count: row.get(22)?,
     })
 }
 

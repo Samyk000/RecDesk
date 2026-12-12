@@ -125,7 +125,7 @@ mod tests {
             .query_row(
                 r#"SELECT id, client_id, job_id, title, location, work_model, contract_type, status,
                           refined_jd, boolean_strings, candidate_pitch, screening_questions, notes,
-                          created_at, updated_at, closed_at, sort_order, bill_rate, pay_rate
+                          created_at, updated_at, closed_at, sort_order, bill_rate, pay_rate, job_url
                    FROM jobs WHERE id = ?1"#,
                 params![&jid],
                 row_to_job,
@@ -688,12 +688,12 @@ mod tests {
     fn schema_user_version_is_set() {
         let conn = test_conn();
         let version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-        assert_eq!(version, 6);
+        assert_eq!(version, 7);
 
         // Running create_schema again should be a safe no-op
         schema::create_schema(&conn).unwrap();
         let version2: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-        assert_eq!(version2, 6);
+        assert_eq!(version2, 7);
     }
 
     #[test]
@@ -2042,6 +2042,288 @@ Applied rust prevention coatings on industrial parts and echoed customer feedbac
                 clean.skills
             );
         }
+    }
+
+    #[test]
+    fn jobdiva_status_work_model_and_contract_normalization() {
+        use crate::commands::jobdiva::{
+            clean_jobdiva_id, clean_location_string, normalize_job_url,
+            normalize_jobdiva_contract_type, normalize_jobdiva_status,
+            normalize_jobdiva_work_model, normalize_rate_string,
+        };
+
+        assert_eq!(normalize_jobdiva_status("OPEN"), Some("active"));
+        assert_eq!(normalize_jobdiva_status("ON HOLD"), Some("on_hold"));
+        assert_eq!(normalize_jobdiva_status("Closed"), Some("closed"));
+        assert_eq!(normalize_jobdiva_status("FILLED"), Some("closed"));
+        assert_eq!(normalize_jobdiva_status("Cancelled"), Some("closed"));
+        assert_eq!(normalize_jobdiva_status("Priority Covered"), None);
+        assert_eq!(normalize_jobdiva_status("Covered"), None);
+
+        assert_eq!(normalize_jobdiva_work_model("Remote"), Some("Remote"));
+        assert_eq!(normalize_jobdiva_work_model("Hybrid"), Some("Hybrid"));
+        assert_eq!(normalize_jobdiva_work_model("On-site"), Some("Onsite"));
+
+        assert_eq!(
+            normalize_jobdiva_contract_type("Right to Hire"),
+            Some("Contract-to-Hire")
+        );
+        assert_eq!(
+            normalize_jobdiva_contract_type("Direct Hire"),
+            Some("Permanent")
+        );
+        assert_eq!(normalize_jobdiva_contract_type("Contract"), Some("Contract"));
+
+        assert_eq!(clean_jobdiva_id("JobDiva #26-21082").as_deref(), Some("26-21082"));
+        assert_eq!(clean_location_string("Wellesley, ▼").as_deref(), Some("Wellesley"));
+        assert_eq!(
+            normalize_job_url("  https://www1.jobdiva.com/employers/open_rfq.jsp?rfqid=123  ").as_deref(),
+            Some("https://www1.jobdiva.com/employers/open_rfq.jsp?rfqid=123")
+        );
+        assert_eq!(normalize_job_url("javascript:alert(1)"), None);
+        assert_eq!(normalize_job_url("   "), None);
+
+        assert_eq!(
+            normalize_rate_string("76.09 - 76.09 / Hour $").as_deref(),
+            Some("$76.09/hr")
+        );
+        assert_eq!(
+            normalize_rate_string("50 - 68 / Hour").as_deref(),
+            Some("$68/hr")
+        );
+        assert_eq!(
+            normalize_rate_string("$40.00 - $56.00/Hour").as_deref(),
+            Some("$56.00/hr")
+        );
+        assert_eq!(normalize_rate_string("$X - $1"), None);
+    }
+
+    #[test]
+    fn jobdiva_normalization_and_url_safety() {
+        use crate::commands::jobdiva::{normalize_jobdiva_snapshot, JobDivaPageSnapshot};
+
+        let raw = JobDivaPageSnapshot {
+            ui_mode: Some("classic".to_string()),
+            job_id: Some("JobDiva #26-21082".to_string()),
+            title: Some("  Instructional Designer  ".to_string()),
+            client_name: Some(" GEICO ".to_string()),
+            bill_rate: Some("$77.00 - $80.00/Hour".to_string()),
+            pay_rate: Some("$52.00 - $56.00/Hour".to_string()),
+            work_model: Some("Remote".to_string()),
+            contract_type: Some("Right to Hire".to_string()),
+            status: Some("ON HOLD".to_string()),
+            location: Some("Chevy Chase, MD ▼".to_string()),
+            job_url: Some("https://www1.jobdiva.com/employers/open_rfq.jsp?rfqid=26-21082".to_string()),
+            ..Default::default()
+        };
+
+        let norm = normalize_jobdiva_snapshot(&raw);
+        assert_eq!(norm.job_id.as_deref(), Some("26-21082"));
+        assert_eq!(norm.title.as_deref(), Some("Instructional Designer"));
+        assert_eq!(norm.client_name.as_deref(), Some("GEICO"));
+        assert_eq!(norm.bill_rate.as_deref(), Some("$80.00/hr"));
+        assert_eq!(norm.pay_rate.as_deref(), Some("$56.00/hr"));
+        assert_eq!(norm.work_model.as_deref(), Some("Remote"));
+        assert_eq!(norm.contract_type.as_deref(), Some("Contract-to-Hire"));
+        assert_eq!(norm.status.as_deref(), Some("on_hold"));
+        assert_eq!(norm.location.as_deref(), Some("Chevy Chase, MD"));
+        assert_eq!(
+            norm.job_url.as_deref(),
+            Some("https://www1.jobdiva.com/employers/open_rfq.jsp?rfqid=26-21082")
+        );
+
+        let unsafe_url = JobDivaPageSnapshot {
+            job_id: Some("26-1".to_string()),
+            job_url: Some("javascript:alert(1)".to_string()),
+            ..Default::default()
+        };
+        assert_eq!(normalize_jobdiva_snapshot(&unsafe_url).job_url, None);
+    }
+
+    #[test]
+    fn jobdiva_upsert_creates_client_and_preserves_recdesk_only_fields_on_resync() {
+        use crate::commands::job::update_job_in;
+        use crate::commands::jobdiva::{
+            lookup_job_by_job_id_in, upsert_jobdiva_snapshot_in, JobDivaPageSnapshot,
+        };
+        use crate::models::{BooleanString, JobInput};
+
+        let conn = test_conn();
+        let initial = JobDivaPageSnapshot {
+            job_id: Some("26-21082".to_string()),
+            title: Some("Instructional Designer".to_string()),
+            client_name: Some("GEICO".to_string()),
+            hiring_manager: Some("Robin Moore".to_string()),
+            location: Some("Chevy Chase, MD".to_string()),
+            work_model: Some("Remote".to_string()),
+            contract_type: Some("Contract-to-Hire".to_string()),
+            bill_rate: Some("$77.00 - $80.00/Hour".to_string()),
+            pay_rate: Some("$52.00 - $56.00/Hour".to_string()),
+            status: Some("active".to_string()),
+            job_url: Some("https://www1.jobdiva.com/employers/open_rfq.jsp?rfqid=111".to_string()),
+            ..Default::default()
+        };
+
+        let created = upsert_jobdiva_snapshot_in(&conn, &initial).unwrap();
+        assert_eq!(created.action, "created");
+        assert!(created.client_created);
+        assert!(!created.ai_used);
+        assert_eq!(created.job.client_name, "GEICO");
+        assert_eq!(created.job.job.status, "active");
+        assert_eq!(created.job.job.bill_rate.as_deref(), Some("$80.00/hr"));
+        assert_eq!(created.job.job.pay_rate.as_deref(), Some("$56.00/hr"));
+        assert_eq!(
+            created.job.job.job_url.as_deref(),
+            Some("https://www1.jobdiva.com/employers/open_rfq.jsp?rfqid=111")
+        );
+        assert_eq!(created.job.job.refined_jd, None);
+        assert_eq!(created.job.job.notes, None);
+
+        // User edits RecDesk fields locally (pay rate, title, location, formatted JD, notes, etc.)
+        update_job_in(
+            &conn,
+            &created.job.job.id,
+            &JobInput {
+                client_id: None,
+                job_id: None,
+                title: Some("Custom RecDesk Title".to_string()),
+                location: Some(Some("Bethesda, MD".to_string())),
+                work_model: Some(Some("Hybrid".to_string())),
+                contract_type: None,
+                bill_rate: None,
+                pay_rate: Some(Some("$55/hr W2".to_string())),
+                job_url: None,
+                status: None,
+                refined_jd: Some(Some("<p><strong>My formatted JD</strong></p>".to_string())),
+                boolean_strings: Some(vec![BooleanString {
+                    name: "Core".to_string(),
+                    query: "Articulate AND Rise".to_string(),
+                }]),
+                candidate_pitch: Some(Some("Custom RecDesk pitch".to_string())),
+                screening_questions: Some(vec!["Can you work EST hours?".to_string()]),
+                notes: Some(Some("My private recruiter note".to_string())),
+                closed_at: None,
+            },
+        )
+        .unwrap();
+
+        // Re-sync from JobDiva when status moves to ON HOLD and JobDiva shows different title/rate/location/URL:
+        // RecDesk edits MUST stay untouched — ONLY `status` updates!
+        let updated_snap = JobDivaPageSnapshot {
+            job_id: Some("26-21082".to_string()),
+            title: Some("Instructional Designer".to_string()),
+            location: Some("Chevy Chase, MD".to_string()),
+            work_model: Some("Remote".to_string()),
+            pay_rate: Some("$60.00/hr".to_string()),
+            status: Some("on_hold".to_string()),
+            job_url: Some("https://www1.jobdiva.com/employers/open_rfq.jsp?rfqid=222".to_string()),
+            ..Default::default()
+        };
+
+        let updated = upsert_jobdiva_snapshot_in(&conn, &updated_snap).unwrap();
+        assert_eq!(updated.action, "updated");
+        assert!(!updated.client_created);
+        assert_eq!(updated.job.job.status, "on_hold");
+        // All RecDesk-edited fields remain strictly protected
+        assert_eq!(updated.job.job.title, "Custom RecDesk Title");
+        assert_eq!(updated.job.job.location.as_deref(), Some("Bethesda, MD"));
+        assert_eq!(updated.job.job.work_model.as_deref(), Some("Hybrid"));
+        assert_eq!(updated.job.job.pay_rate.as_deref(), Some("$55/hr W2"));
+        assert_eq!(
+            updated.job.job.job_url.as_deref(),
+            Some("https://www1.jobdiva.com/employers/open_rfq.jsp?rfqid=111")
+        );
+        assert_eq!(
+            updated.job.job.refined_jd.as_deref(),
+            Some("<p><strong>My formatted JD</strong></p>")
+        );
+        assert_eq!(updated.job.job.notes.as_deref(), Some("My private recruiter note"));
+        assert_eq!(updated.job.job.candidate_pitch.as_deref(), Some("Custom RecDesk pitch"));
+        assert_eq!(updated.job.job.screening_questions, vec!["Can you work EST hours?"]);
+        assert_eq!(updated.job.job.boolean_strings.len(), 1);
+
+        // Re-syncing again with no status change returns "unchanged" and leaves everything alone
+        let unchanged = upsert_jobdiva_snapshot_in(
+            &conn,
+            &JobDivaPageSnapshot {
+                job_id: Some("26-21082".to_string()),
+                title: Some("Another Title".to_string()),
+                status: Some("on_hold".to_string()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(unchanged.action, "unchanged");
+        assert_eq!(unchanged.job.job.status, "on_hold");
+        assert_eq!(unchanged.job.job.title, "Custom RecDesk Title");
+
+        // When status is omitted (`None`), existing `on_hold` status is preserved
+        let preserved = upsert_jobdiva_snapshot_in(
+            &conn,
+            &JobDivaPageSnapshot {
+                job_id: Some("26-21082".to_string()),
+                title: Some("Instructional Designer".to_string()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(preserved.action, "unchanged");
+        assert_eq!(preserved.job.job.status, "on_hold");
+
+        let lookup = lookup_job_by_job_id_in(&conn, "26-21082").unwrap();
+        assert!(lookup.exists);
+        assert_eq!(lookup.job.unwrap().job.status, "on_hold");
+        assert!(!lookup_job_by_job_id_in(&conn, "99-00000").unwrap().exists);
+    }
+
+    #[test]
+    fn ai_json_parser_and_bridge_security_checks() {
+        use crate::ai_config::{apply_patch, load_or_init_config, mask_secret, AiProviderKind, AiSettingsPatch, AiSettingsView};
+        use crate::bridge::{is_allowed_origin, validate_bridge_token};
+        use crate::commands::ai_provider::parse_json_payload;
+
+        let fenced = "Here is the JSON:\n```json\n{\"job_id\":\"26-21082\",\"title\":\"Dev\",\"status\":\"active\"}\n```";
+        let parsed: serde_json::Value = parse_json_payload(fenced).unwrap();
+        assert_eq!(parsed["job_id"].as_str(), Some("26-21082"));
+        assert_eq!(parsed["title"].as_str(), Some("Dev"));
+
+        assert!(is_allowed_origin(Some("chrome-extension://abcdefghijklmnop")));
+        assert!(is_allowed_origin(Some("edge-extension://abcdefghijklmnop")));
+        assert!(!is_allowed_origin(Some("https://evil.example.com")));
+        assert!(validate_bridge_token("rd_secret123", Some("rd_secret123")));
+        assert!(!validate_bridge_token("rd_secret123", Some("rd_wrong")));
+        assert!(!validate_bridge_token("rd_secret123", None));
+
+        assert_eq!(mask_secret("sk-proj-123456abcd"), "sk••••abcd");
+        let cfg_path = std::env::temp_dir().join(format!("recdesk_ai_cfg_{}.json", new_id()));
+        let mut cfg = load_or_init_config(&cfg_path).unwrap();
+        assert!(cfg.bridge_token.starts_with("rd_"));
+        apply_patch(
+            &mut cfg,
+            AiSettingsPatch {
+                ai_enabled: None,
+                active_provider: Some(AiProviderKind::Groq),
+                ollama_url: None,
+                ollama_model: None,
+                ollama_keep_alive: None,
+                ollama_auto_wake: None,
+                openai_api_key: None,
+                openai_model: None,
+                groq_api_key: Some("gsk_secret_key_9999".to_string()),
+                groq_model: None,
+                openrouter_api_key: None,
+                openrouter_model: None,
+                custom_base_url: None,
+                custom_api_key: None,
+                custom_model: None,
+                resync_mode: None,
+                regenerate_token: None,
+            },
+        );
+        let view = AiSettingsView::from(&cfg);
+        assert_eq!(view.active_provider, AiProviderKind::Groq);
+        assert_eq!(view.groq_key_masked, "gs••••9999");
+        let _ = std::fs::remove_file(&cfg_path);
     }
 }
 

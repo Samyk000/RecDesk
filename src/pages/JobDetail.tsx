@@ -2,12 +2,18 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  ArrowSquareOut,
   BookOpen,
   Briefcase,
   ChatCircleText,
   PencilSimple,
   Trash,
 } from "@phosphor-icons/react";
+import {
+  BrowserPickerDialog,
+  getSavedJobDivaBrowser,
+  openUrlWithChosenBrowser,
+} from "../components/jobs/BrowserPickerDialog";
 import { useDeleteJob, useJob } from "../hooks/useQueries";
 import { PageLoader } from "../components/common/Spinner";
 import { QueryErrorState } from "../components/common/QueryErrorState";
@@ -46,6 +52,7 @@ export function JobDetail() {
   const { data: job, isLoading, isError, refetch } = useJob(id);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [browserPickerOpen, setBrowserPickerOpen] = useState(false);
   const deleteJob = useDeleteJob();
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -57,6 +64,27 @@ export function JobDetail() {
     );
   const currentJob = job;
   const hasPlacedCandidates = (currentJob.placed_count ?? 0) > 0;
+  const rawJobUrl = (currentJob.job_url ?? "").trim();
+  const safeJobUrl = /^https?:\/\//i.test(rawJobUrl) ? rawJobUrl : null;
+
+  async function launchInBrowser(browserId: string) {
+    if (!safeJobUrl) return;
+    try {
+      await openUrlWithChosenBrowser(safeJobUrl, browserId);
+    } catch {
+      toast.error("Could not open job page URL");
+    }
+  }
+
+  function handleOpenJobUrl() {
+    if (!safeJobUrl) return;
+    const saved = getSavedJobDivaBrowser();
+    if (!saved) {
+      setBrowserPickerOpen(true);
+      return;
+    }
+    void launchInBrowser(saved);
+  }
 
   async function handleDelete() {
     if (hasPlacedCandidates) return;
@@ -124,6 +152,18 @@ export function JobDetail() {
         <div className="flex shrink-0 items-center gap-2">
           <StatusBadge status={job.status} kind="job" className="shrink-0" />
           <StatusSwitcher job={job} />
+          {safeJobUrl && (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={handleOpenJobUrl}
+              title={`Open on JobDiva (${safeJobUrl})`}
+              className="h-6 gap-1 px-1.5 text-xs text-fg-muted hover:text-fg cursor-pointer"
+            >
+              <ArrowSquareOut className="h-3.5 w-3.5" />
+              <span>JobDiva</span>
+            </Button>
+          )}
           <Button variant="outline" onClick={() => setEditOpen(true)} className="cursor-pointer">
             <PencilSimple className="h-4 w-4" />
             Edit
@@ -187,6 +227,11 @@ export function JobDetail() {
       </Tabs>
 
       <JobFormDialog open={editOpen} onOpenChange={setEditOpen} jobId={job.id} />
+      <BrowserPickerDialog
+        open={browserPickerOpen}
+        onOpenChange={setBrowserPickerOpen}
+        onSelected={(browserId) => void launchInBrowser(browserId)}
+      />
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>RecDesk — JobDiva Bridge</title>
+  <style>
+    :root {
+      --bg: #f2eee5;
+      --surface: #faf7f0;
+      --surface-hover: #e6dfd2;
+      --border: #dcd5c7;
+      --border-strong: #b8b0a0;
+      --fg: #1c1a17;
+      --muted: #565149;
+      --subtle: #676158;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-fg: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 440px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12.5px;
+      padding: 14px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .brand { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; color: var(--fg); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgb(28 26 23 / 0.04);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: #9ca3af; }
+    .dot.ok { background: #10b981; }
+    .dot.warn { background: #f59e0b; }
+    .dot.err { background: #ef4444; }
+    .sync-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 10px;
+      font-size: 11.5px;
+    }
+    .sync-bar.synced { border-color: #10b98166; background: #10b98112; color: #065f46; }
+    .sync-bar.diff { border-color: #f59e0b66; background: #f59e0b14; color: #92400e; }
+    .sync-bar.new { border-color: var(--border); background: var(--surface); color: var(--muted); }
+    .sync-badge { font-weight: 700; white-space: nowrap; }
+    .sync-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 1px 2px rgb(28 26 23 / 0.04);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .grid-3 { display: grid; grid-template-columns: 1.05fr 1fr 1fr; gap: 9px; }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-family: inherit;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    input.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fffdf9;
+    }
+    .actions { display: flex; gap: 7px; margin-top: 10px; }
+    button {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--fg);
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+      flex: 1;
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-banner {
+      margin-top: 9px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: none;
+    }
+    .status-banner.show { display: block; }
+    .status-banner.ok { border-color: #10b98166; background: #10b98114; color: #065f46; }
+    .status-banner.err { border-color: #ef444466; background: #ef444414; color: #991b1b; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 9px;
+      font-size: 11px;
+      color: var(--subtle);
+    }
+    a { color: var(--primary); text-decoration: none; font-weight: 600; cursor: pointer; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand-wrap">
+      <img src="icons/icon32.png" alt="RecDesk" class="brand-logo" />
+      <span class="brand">RecDesk Bridge</span>
+    </div>
+    <span class="pill" id="conn-pill">
+      <span class="dot" id="conn-dot"></span>
+      <span id="conn-text">Checking RecDesk…</span>
+    </span>
+  </div>
+
+  <div class="sync-bar new" id="sync-bar">
+    <span class="sync-badge" id="sync-badge">Checking…</span>
+    <span class="sync-detail" id="sync-detail">Scanning requisition</span>
+  </div>
+
+  <div class="card">
+    <div class="grid-3">
+      <div>
+        <label for="f-jobid">JobDiva #</label>
+        <input id="f-jobid" placeholder="26-20683" />
+      </div>
+      <div>
+        <label for="f-status">Status</label>
+        <select id="f-status">
+          <option value="">Keep / Auto</option>
+          <option value="active">Active (Open)</option>
+          <option value="on_hold">On Hold</option>
+          <option value="closed">Closed</option>
+        </select>
+      </div>
+      <div>
+        <label for="f-contract">Engagement</label>
+        <select id="f-contract">
+          <option value="">Auto-detect</option>
+          <option value="Contract">Contract</option>
+          <option value="Contract-to-Hire">Contract-to-Hire</option>
+          <option value="Permanent">Permanent</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="f-title">Job Title</label>
+        <input id="f-title" placeholder="Financial Analyst III" />
+      </div>
+      <div>
+        <label for="f-client">Client</label>
+        <input id="f-client" placeholder="Sunlife" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="f-location">Location</label>
+        <input id="f-location" placeholder="Wellesley, MA" />
+      </div>
+      <div>
+        <label for="f-workmodel">Work Model</label>
+        <select id="f-workmodel">
+          <option value="">Auto-detect</option>
+          <option value="Remote">Remote</option>
+          <option value="Hybrid">Hybrid</option>
+          <option value="Onsite">Onsite</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="f-billrate">Bill Rate (Max)</label>
+        <input id="f-billrate" placeholder="$76.09/hr" />
+      </div>
+      <div>
+        <label for="f-payrate">Pay Rate (Max)</label>
+        <input id="f-payrate" placeholder="$57.20/hr" />
+      </div>
+    </div>
+
+    <div>
+      <label for="f-joburl">Job URL</label>
+      <input id="f-joburl" class="mono" placeholder="https://www1.jobdiva.com/..." />
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="btn-primary">Import Job</button>
+    <button id="btn-copy" title="Copy JSON payload to clipboard">Copy</button>
+  </div>
+
+  <div class="status-banner" id="status-banner"></div>
+
+  <div class="footer">
+    <span id="ui-badge">JobDiva Classic UI</span>
+    <a id="open-options">Bridge Settings</a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

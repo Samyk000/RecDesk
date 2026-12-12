@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   contract_type TEXT,
   bill_rate TEXT,
   pay_rate TEXT,
+  job_url TEXT,
   status TEXT NOT NULL DEFAULT 'active',
   refined_jd TEXT,
   boolean_strings TEXT NOT NULL DEFAULT '[]',
@@ -79,7 +80,7 @@ CREATE INDEX IF NOT EXISTS idx_candidates_placed_at ON candidates(placed_at);
 CREATE INDEX IF NOT EXISTS idx_candidates_date_added ON candidates(date_added);
 "#;
 
-const CURRENT_SCHEMA_VERSION: i32 = 6;
+const CURRENT_SCHEMA_VERSION: i32 = 7;
 
 pub fn create_schema(conn: &Connection) -> AppResult<()> {
     conn.execute_batch(SCHEMA_SQL)?;
@@ -138,6 +139,7 @@ fn migrate_jobs(conn: &Connection) -> AppResult<()> {
         ("sort_order", "INTEGER NOT NULL DEFAULT 0"),
         ("bill_rate", "TEXT"),
         ("pay_rate", "TEXT"),
+        ("job_url", "TEXT"),
     ];
     for (col, ty) in additions {
         if !existing.iter().any(|c| c == col) {

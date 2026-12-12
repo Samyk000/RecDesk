@@ -1,5 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  AiConnectionTestResult,
+  AiSettingsPatch,
+  AiSettingsView,
   Candidate,
   CandidateInput,
   CandidatePatch,
@@ -9,8 +12,12 @@ import type {
   ClientWithStats,
   DashboardStats,
   ImportSummary,
+  JobDivaPageSnapshot,
+  JobDivaSyncResult,
+  BrowserOption,
   JobInput,
   JobWithStats,
+  OllamaStatus,
   SearchResults,
 } from "../types";
 
@@ -115,4 +122,26 @@ export const apiResumeParser = {
       filename: filename || null,
       embeddedLinks: embeddedLinks || [],
     }),
+};
+
+// ---- AI Providers & Ollama ----
+export const apiAi = {
+  getSettings: () => call<AiSettingsView>("get_ai_settings"),
+  saveSettings: (patch: AiSettingsPatch) => call<AiSettingsView>("save_ai_settings", { patch }),
+  ollamaStatus: () => call<OllamaStatus>("ollama_status"),
+  ollamaWake: () => call<OllamaStatus>("ollama_wake"),
+  ollamaPullModel: (model: string) => call<void>("ollama_pull_model", { model }),
+  ollamaCancelPull: () => call<void>("ollama_cancel_pull"),
+  testConnection: () => call<AiConnectionTestResult>("test_ai_connection"),
+};
+
+// ---- JobDiva Sync & Paste ----
+export const apiJobDiva = {
+  importText: (rawText: string) =>
+    call<JobDivaSyncResult>("import_jobdiva_text", { rawText }),
+  extractPreview: (rawText: string) =>
+    call<JobDivaPageSnapshot>("extract_jobdiva_preview", { rawText }),
+  detectBrowsers: () => call<BrowserOption[]>("detect_installed_browsers"),
+  openUrlInBrowser: (url: string, browser: string) =>
+    call<void>("open_url_in_browser", { url, browser }),
 };

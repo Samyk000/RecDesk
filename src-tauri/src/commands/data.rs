@@ -19,7 +19,7 @@ const RAW_JOB_SELECT: &str = r#"
   SELECT id, client_id, job_id, title, location, work_model, contract_type,
          status, refined_jd, boolean_strings, candidate_pitch,
          screening_questions, notes, created_at, updated_at, closed_at, sort_order,
-         bill_rate, pay_rate
+         bill_rate, pay_rate, job_url
   FROM jobs ORDER BY updated_at DESC, created_at DESC
 "#;
 
@@ -112,12 +112,12 @@ pub fn import_json(
     for job in &envelope.jobs {
         inserted_jobs += tx.execute(
             "INSERT OR IGNORE INTO jobs (id, client_id, job_id, title, location, work_model, contract_type,
-                bill_rate, pay_rate, status, refined_jd, boolean_strings, candidate_pitch, screening_questions, notes,
+                bill_rate, pay_rate, job_url, status, refined_jd, boolean_strings, candidate_pitch, screening_questions, notes,
                 created_at, updated_at, closed_at, sort_order)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
             params![
                 job.id, job.client_id, job.job_id, job.title, job.location, job.work_model,
-                job.contract_type, job.bill_rate, job.pay_rate, job.status, job.refined_jd,
+                job.contract_type, job.bill_rate, job.pay_rate, job.job_url, job.status, job.refined_jd,
                 serialize_bools(&job.boolean_strings), job.candidate_pitch,
                 serialize_questions(&job.screening_questions), job.notes,
                 job.created_at, job.updated_at, job.closed_at, job.sort_order

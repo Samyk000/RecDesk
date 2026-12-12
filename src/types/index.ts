@@ -39,6 +39,7 @@ export interface Job {
   contract_type?: string | null;
   bill_rate?: string | null;
   pay_rate?: string | null;
+  job_url?: string | null;
   status: string;
   refined_jd?: string | null;
   boolean_strings: BooleanString[];
@@ -59,6 +60,7 @@ export interface JobInput {
   contract_type?: string | null;
   bill_rate?: string | null;
   pay_rate?: string | null;
+  job_url?: string | null;
   status?: string | null;
   refined_jd?: string | null;
   boolean_strings?: BooleanString[];
@@ -283,6 +285,120 @@ export interface ExtractedCandidateProfile {
   location?: string | null;
   linkedin_url?: string | null;
   notes_summary?: string | null;
+}
+
+export type AiProviderKind = "ollama" | "openai" | "groq" | "openrouter" | "custom";
+export type BridgeSyncMode = "refresh_jd_too" | "status_and_core";
+
+export interface AiSettingsView {
+  ai_enabled: boolean;
+  active_provider: AiProviderKind;
+  ollama_url: string;
+  ollama_model: string;
+  ollama_keep_alive: string;
+  ollama_auto_wake: boolean;
+  openai_model: string;
+  openai_key_masked: string;
+  has_openai_key: boolean;
+  groq_model: string;
+  groq_key_masked: string;
+  has_groq_key: boolean;
+  openrouter_model: string;
+  openrouter_key_masked: string;
+  has_openrouter_key: boolean;
+  custom_base_url: string;
+  custom_model: string;
+  custom_key_masked: string;
+  has_custom_key: boolean;
+  bridge_token: string;
+  bridge_port: number;
+  resync_mode: BridgeSyncMode;
+}
+
+export interface AiSettingsPatch {
+  ai_enabled?: boolean;
+  active_provider?: AiProviderKind;
+  ollama_url?: string;
+  ollama_model?: string;
+  ollama_keep_alive?: string;
+  ollama_auto_wake?: boolean;
+  openai_api_key?: string;
+  openai_model?: string;
+  groq_api_key?: string;
+  groq_model?: string;
+  openrouter_api_key?: string;
+  openrouter_model?: string;
+  custom_base_url?: string;
+  custom_api_key?: string;
+  custom_model?: string;
+  resync_mode?: BridgeSyncMode;
+  regenerate_token?: boolean;
+}
+
+export interface OllamaModelInfo {
+  name: string;
+  size: number;
+  modified_at: string;
+}
+
+export interface OllamaStatus {
+  state: "ready" | "sleeping" | "missing";
+  installed_binary: boolean;
+  models: OllamaModelInfo[];
+  message: string;
+}
+
+export interface OllamaPullProgress {
+  model: string;
+  status: string;
+  completed: number;
+  total: number;
+  percent: number;
+  done: boolean;
+}
+
+export interface AiConnectionTestResult {
+  ok: boolean;
+  provider: AiProviderKind;
+  model: string;
+  latency_ms: number;
+  message: string;
+}
+
+export interface JobDivaPageSnapshot {
+  ui_mode?: string | null;
+  job_id?: string | null;
+  title?: string | null;
+  client_name?: string | null;
+  hiring_manager?: string | null;
+  location?: string | null;
+  work_model?: string | null;
+  contract_type?: string | null;
+  bill_rate?: string | null;
+  pay_rate?: string | null;
+  status?: string | null;
+  job_url?: string | null;
+  raw_page_text?: string | null;
+}
+
+export interface JobDivaSyncResult {
+  action: "created" | "updated" | "unchanged";
+  job: JobWithStats;
+  client_created: boolean;
+  ai_used: boolean;
+  provider_used?: string | null;
+  warnings: string[];
+}
+
+export interface BrowserOption {
+  id: string;
+  name: string;
+}
+
+export interface JobDivaSyncProgressEvent {
+  stage: string;
+  message: string;
+  job_id?: string | null;
 }
 
 

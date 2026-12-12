@@ -23,6 +23,8 @@ pub struct Job {
     #[serde(default)]
     pub pay_rate: Option<String>,
     #[serde(default)]
+    pub job_url: Option<String>,
+    #[serde(default)]
     pub status: String,
     #[serde(default)]
     pub refined_jd: Option<String>,
@@ -62,6 +64,8 @@ pub struct JobInput {
     pub bill_rate: Option<Option<String>>,
     #[serde(default, deserialize_with = "super::double_option")]
     pub pay_rate: Option<Option<String>>,
+    #[serde(default, deserialize_with = "super::double_option")]
+    pub job_url: Option<Option<String>>,
     #[serde(default, deserialize_with = "super::double_option")]
     pub status: Option<Option<String>>,
     #[serde(default, deserialize_with = "super::double_option")]

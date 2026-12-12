@@ -20,6 +20,7 @@ import { errorMessage, cn } from "../lib/utils";
 import type { ExcelImportValidation } from "../lib/excelImport";
 import { ExcelImportPreviewDialog } from "../components/common/ExcelImportPreviewDialog";
 import { ConfirmDialog } from "../components/common/ConfirmDialog";
+import { AiSettingsSection } from "../components/settings/AiSettingsSection";
 import type { ExportEnvelope, ThemeMode, ThemeName } from "../types";
 
 const themeModeCards: { value: ThemeMode; label: string }[] = [
@@ -29,37 +30,37 @@ const themeModeCards: { value: ThemeMode; label: string }[] = [
 ];
 
 const colorThemes: { value: ThemeName; label: string; primary: string; bg: string; darkBg: string }[] = [
-  { value: "blue", label: "Titanium", primary: "#1d4ed8", bg: "#f7f6f2", darkBg: "#141312" },
-  { value: "teal", label: "Emerald", primary: "#047857", bg: "#f6f6f2", darkBg: "#121413" },
-  { value: "violet", label: "Indigo", primary: "#4f46e5", bg: "#f6f5f2", darkBg: "#141316" },
-  { value: "rose", label: "Crimson", primary: "#be123c", bg: "#f7f5f3", darkBg: "#151213" },
-  { value: "amber", label: "Amber", primary: "#92400e", bg: "#f7f4ee", darkBg: "#141210" },
-  { value: "slate", label: "Coral", primary: "#c2410c", bg: "#f7f5f2", darkBg: "#151311" },
+  { value: "blue", label: "Titanium", primary: "#1d4ed8", bg: "#f2eee5", darkBg: "#141312" },
+  { value: "teal", label: "Emerald", primary: "#047857", bg: "#f1eee5", darkBg: "#121413" },
+  { value: "violet", label: "Indigo", primary: "#4f46e5", bg: "#f2eee7", darkBg: "#141316" },
+  { value: "rose", label: "Crimson", primary: "#be123c", bg: "#f3ede7", darkBg: "#151213" },
+  { value: "amber", label: "Amber", primary: "#92400e", bg: "#f3ede2", darkBg: "#141210" },
+  { value: "slate", label: "Coral", primary: "#c2410c", bg: "#f3ede6", darkBg: "#151311" },
 ];
 
 function ThemeThumbnail({ mode, accent }: { mode: ThemeMode; accent: string }) {
   const lightWindow = (
-    <div className="flex h-full w-full overflow-hidden rounded-[7px] bg-[#f7f6f2] p-1.5 gap-1">
-      <div className="w-[26%] rounded-[4px] bg-[#eae7df] p-1 flex flex-col gap-1">
+    <div className="flex h-full w-full overflow-hidden rounded-[7px] bg-[#f2eee5] p-1.5 gap-1">
+      <div className="w-[26%] rounded-[4px] bg-[#eae4d8] p-1 flex flex-col gap-1">
         <div className="flex gap-0.5">
           <span className="h-1 w-1 rounded-full bg-[#e06c65]" />
           <span className="h-1 w-1 rounded-full bg-[#e5b54f]" />
           <span className="h-1 w-1 rounded-full bg-[#5cb860]" />
         </div>
-        <div className="mt-1 h-1 w-full rounded-full bg-[#d2cec4]" />
-        <div className="h-1 w-3/4 rounded-full bg-[#dcd8cf]" />
-        <div className="h-1 w-4/5 rounded-full bg-[#dcd8cf]" />
+        <div className="mt-1 h-1 w-full rounded-full bg-[#cdc5b6]" />
+        <div className="h-1 w-3/4 rounded-full bg-[#d8d0c2]" />
+        <div className="h-1 w-4/5 rounded-full bg-[#d8d0c2]" />
       </div>
-      <div className="flex-1 rounded-[4px] bg-white p-1.5 flex flex-col justify-between shadow-2xs">
+      <div className="flex-1 rounded-[4px] bg-[#faf7f0] p-1.5 flex flex-col justify-between shadow-2xs border border-[#dcd5c7]/60">
         <div className="flex items-center justify-between">
-          <span className="h-1.5 w-6 rounded-full bg-[#d6d3cb]" />
+          <span className="h-1.5 w-6 rounded-full bg-[#d2cabe]" />
           <span className="h-2 w-4 rounded-full" style={{ backgroundColor: accent }} />
         </div>
         <div className="space-y-1">
-          <div className="h-1.5 w-4/5 rounded-full bg-[#eceae4]" />
-          <div className="h-1.5 w-3/5 rounded-full bg-[#eceae4]" />
+          <div className="h-1.5 w-4/5 rounded-full bg-[#e8e1d5]" />
+          <div className="h-1.5 w-3/5 rounded-full bg-[#e8e1d5]" />
         </div>
-        <div className="h-2.5 w-full rounded-[3px] border border-[#e6e3dc] bg-[#faf9f7]" />
+        <div className="h-2.5 w-full rounded-[3px] border border-[#dcd5c7] bg-[#f4efe5]" />
       </div>
     </div>
   );
@@ -299,7 +300,7 @@ export function Settings() {
         }
       />
 
-      {/* Top Row: Appearance & Data/Backups aligned top-to-top and bottom-to-bottom */}
+      {/* Top Row: Appearance & AI/JobDiva Bridge */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 items-stretch">
         {/* Left Column: Appearance */}
         <div className="flex flex-col">
@@ -308,15 +309,15 @@ export function Settings() {
           </h2>
           <section className="flex flex-1 flex-col rounded-2xl border border-border/80 bg-surface shadow-raise divide-y divide-border/60 overflow-hidden">
             {/* Theme Visual Selector — Centered */}
-            <div className="flex flex-1 flex-col items-center justify-center p-6 text-center space-y-4">
+            <div className="flex flex-1 flex-col items-center justify-center p-5 text-center space-y-3.5">
               <div className="space-y-0.5">
-                <p className="text-[14.5px] font-semibold text-fg">Theme</p>
-                <p className="text-[12.5px] text-fg-subtle">
+                <p className="text-[14px] font-semibold text-fg">Theme</p>
+                <p className="text-[12px] text-fg-subtle">
                   Choose light, dark, or match your system appearance
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-5 w-full max-w-[440px] mx-auto">
+              <div className="grid grid-cols-3 gap-4 w-full max-w-[420px] mx-auto">
                 {themeModeCards.map((opt) => {
                   const selected = mode === opt.value;
                   return (
@@ -324,11 +325,11 @@ export function Settings() {
                       key={opt.value}
                       type="button"
                       onClick={() => setMode(opt.value)}
-                      className="group flex flex-col items-center gap-2.5 cursor-pointer focus:outline-none"
+                      className="group flex flex-col items-center gap-2 cursor-pointer focus:outline-none"
                     >
                       <div
                         className={cn(
-                          "h-[84px] w-full rounded-xl p-1.5 transition-all duration-150 bg-surface-hover/70",
+                          "h-[76px] w-full rounded-xl p-1.5 transition-all duration-150 bg-surface-hover/70",
                           selected
                             ? "ring-2 ring-primary ring-offset-2 ring-offset-surface shadow-raise"
                             : "border border-border/80 group-hover:border-border-strong",
@@ -336,10 +337,10 @@ export function Settings() {
                       >
                         <ThemeThumbnail mode={opt.value} accent={activeAccent} />
                       </div>
-                      <span className="flex items-center gap-1.5 text-[13px] font-medium text-fg">
+                      <span className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg">
                         <span
                           className={cn(
-                            "flex h-4 w-4 items-center justify-center rounded-full border transition-colors",
+                            "flex h-3.5 w-3.5 items-center justify-center rounded-full border transition-colors",
                             selected
                               ? "border-primary bg-primary"
                               : "border-border-strong bg-surface",
@@ -356,10 +357,10 @@ export function Settings() {
             </div>
 
             {/* Accent Palette — Centered */}
-            <div className="flex flex-col items-center justify-center gap-3.5 px-6 py-6 text-center">
+            <div className="flex flex-col items-center justify-center gap-3 px-5 py-4.5 text-center">
               <div className="space-y-0.5">
-                <p className="text-[14.5px] font-semibold text-fg">Accent palette</p>
-                <p className="text-[12.5px] text-fg-subtle">
+                <p className="text-[14px] font-semibold text-fg">Accent palette</p>
+                <p className="text-[12px] text-fg-subtle">
                   Subtle accent color for buttons, indicators, and focus states
                 </p>
               </div>
@@ -372,14 +373,14 @@ export function Settings() {
                       type="button"
                       onClick={() => setTheme(opt.value)}
                       className={cn(
-                        "flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-[12.5px] font-medium transition-all duration-150",
+                        "flex h-7.5 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[12px] font-medium transition-all duration-150",
                         selected
                           ? "bg-surface text-fg shadow-raise"
                           : "text-fg-muted hover:text-fg",
                       )}
                     >
                       <span
-                        className="h-3 w-3 rounded-full shrink-0 ring-1 ring-black/10"
+                        className="h-2.5 w-2.5 rounded-full shrink-0 ring-1 ring-black/10"
                         style={{ backgroundColor: opt.primary }}
                       />
                       <span>{opt.label}</span>
@@ -391,13 +392,19 @@ export function Settings() {
           </section>
         </div>
 
-        {/* Right Column: Data & Backups */}
+        {/* Right Column: AI Providers & JobDiva Chrome Extension Bridge */}
+        <AiSettingsSection />
+      </div>
+
+      {/* Bottom Row: Data & Backups + Keyboard Shortcuts */}
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2 items-start">
+        {/* Data & Backups */}
         <div className="flex flex-col">
           <h2 className="mb-2.5 px-1 text-[13px] font-semibold text-fg">
             Data &amp; backups
           </h2>
-          <section className="flex flex-1 flex-col rounded-2xl border border-border/80 bg-surface shadow-raise divide-y divide-border/60 overflow-hidden">
-            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+          <section className="flex flex-col rounded-2xl border border-border/80 bg-surface shadow-raise divide-y divide-border/60 overflow-hidden">
+            <div className="flex items-center justify-between gap-4 px-5 py-3">
               <div className="min-w-0">
                 <p className="text-[13.5px] font-medium text-fg">Export JSON snapshot</p>
                 <p className="text-[12px] text-fg-subtle">
@@ -416,7 +423,7 @@ export function Settings() {
               </Button>
             </div>
 
-            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-center justify-between gap-4 px-5 py-3">
               <div className="min-w-0">
                 <p className="text-[13.5px] font-medium text-fg">Export Excel workbook</p>
                 <p className="text-[12px] text-fg-subtle">
@@ -435,7 +442,7 @@ export function Settings() {
               </Button>
             </div>
 
-            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-center justify-between gap-4 px-5 py-3">
               <div className="min-w-0">
                 <p className="text-[13.5px] font-medium text-fg">Import data file</p>
                 <p className="text-[12px] text-fg-subtle">
@@ -454,7 +461,7 @@ export function Settings() {
               </Button>
             </div>
 
-            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-center justify-between gap-4 px-5 py-3">
               <div className="min-w-0">
                 <p className="text-[13.5px] font-medium text-fg">Sample Excel template</p>
                 <p className="text-[12px] text-fg-subtle">
@@ -472,7 +479,7 @@ export function Settings() {
               </Button>
             </div>
 
-            <div className="flex flex-1 items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-center justify-between gap-4 px-5 py-3">
               <div className="min-w-0">
                 <p className="text-[13.5px] font-medium text-fg">
                   Replace existing records on import
@@ -485,48 +492,48 @@ export function Settings() {
             </div>
           </section>
         </div>
-      </div>
 
-      {/* Bottom Row: Keyboard Shortcuts full-width aligned card */}
-      <div className="mt-6">
-        <h2 className="mb-2.5 px-1 text-[13px] font-semibold text-fg">
-          Keyboard shortcuts
-        </h2>
-        <section className="rounded-2xl border border-border/80 bg-surface shadow-raise grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border/60 overflow-hidden">
-          <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-            <div className="min-w-0">
-              <p className="text-[13.5px] font-medium text-fg">Global search</p>
-              <p className="text-[12px] text-fg-subtle">
-                Jump directly to any client, job requisition, or candidate
-              </p>
+        {/* Keyboard Shortcuts */}
+        <div className="flex flex-col">
+          <h2 className="mb-2.5 px-1 text-[13px] font-semibold text-fg">
+            Keyboard shortcuts
+          </h2>
+          <section className="flex flex-col rounded-2xl border border-border/80 bg-surface shadow-raise divide-y divide-border/60 overflow-hidden">
+            <div className="flex items-center justify-between gap-4 px-5 py-3">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-medium text-fg">Global search</p>
+                <p className="text-[12px] text-fg-subtle">
+                  Jump directly to any client, job requisition, or candidate
+                </p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
+                  {isMac ? "⌘" : "Ctrl"}
+                </kbd>
+                <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
+                  K
+                </kbd>
+              </div>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
-                {isMac ? "⌘" : "Ctrl"}
-              </kbd>
-              <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
-                K
-              </kbd>
-            </div>
-          </div>
 
-          <div className="flex items-center justify-between gap-4 px-5 py-3.5">
-            <div className="min-w-0">
-              <p className="text-[13.5px] font-medium text-fg">New job requisition</p>
-              <p className="text-[12px] text-fg-subtle">
-                Open the create job dialog from anywhere in the workspace
-              </p>
+            <div className="flex items-center justify-between gap-4 px-5 py-3">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-medium text-fg">New job requisition</p>
+                <p className="text-[12px] text-fg-subtle">
+                  Open the create job dialog from anywhere in the workspace
+                </p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
+                  {isMac ? "⌘" : "Ctrl"}
+                </kbd>
+                <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
+                  N
+                </kbd>
+              </div>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
-                {isMac ? "⌘" : "Ctrl"}
-              </kbd>
-              <kbd className="flex h-6 min-w-[26px] items-center justify-center rounded-md border border-border bg-surface px-1.5 font-mono text-[11px] font-medium text-fg shadow-2xs">
-                N
-              </kbd>
-            </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
 
       {excelValidation && (

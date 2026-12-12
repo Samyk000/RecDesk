@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>RecDesk Bridge Settings</title>
+  <style>
+    body {
+      max-width: 480px;
+      margin: 40px auto;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f2eee5;
+      color: #1c1a17;
+      padding: 20px;
+    }
+    .card {
+      background: #faf7f0;
+      border: 1px solid #dcd5c7;
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h1 { font-size: 16px; margin-bottom: 4px; }
+    p { font-size: 12.5px; color: #565149; }
+    label { font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border: 1px solid #dcd5c7;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 12.5px;
+    }
+    button {
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #msg { font-size: 12px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <img src="icons/icon32.png" alt="RecDesk" style="width:22px;height:22px;border-radius:999px;border:1px solid #dcd5c7;" />
+        <h1 style="margin:0;">RecDesk — JobDiva Bridge Settings</h1>
+      </div>
+      <p>Copy your Bridge Token from RecDesk → Settings → AI &amp; JobDiva Bridge → Extension Bridge.</p>
+    </div>
+    <div>
+      <label for="port">Local Port</label>
+      <input id="port" type="number" value="47831" />
+    </div>
+    <div>
+      <label for="token">Bridge Token</label>
+      <input id="token" placeholder="rd_..." />
+    </div>
+    <div>
+      <button id="save">Save &amp; Test Connection</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>

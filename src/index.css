@@ -33,23 +33,23 @@
    ============================================================ */
 :root,
 .theme-blue {
-  --bg: #f7f6f2;
-  --bg-sidebar: #efede6;
-  --fg: #1b1a18;
-  --fg-muted: #57554f;
-  --fg-subtle: #66635c;
-  --surface: #ffffff;
-  --surface-hover: #e8e5dc;
-  --surface-active: #dedad0;
-  --border: #dfdcd3;
-  --border-strong: #bab5a8;
+  --bg: #f2eee5;
+  --bg-sidebar: #eae4d8;
+  --fg: #1c1a17;
+  --fg-muted: #565149;
+  --fg-subtle: #676158;
+  --surface: #faf7f0;
+  --surface-hover: #e6dfd2;
+  --surface-active: #dcd4c4;
+  --border: #dcd5c7;
+  --border-strong: #b8b0a0;
   --primary: #1d4ed8;
   --primary-hover: #1e40af;
   --primary-fg: #ffffff;
   --selection: #1d4ed8;
-  --shadow-popover: 0 10px 30px -6px rgb(27 26 24 / 0.10), 0 2px 8px rgb(27 26 24 / 0.05);
-  --shadow-raise: 0 1px 2px 0 rgb(27 26 24 / 0.04), 0 1px 3px 0 rgb(27 26 24 / 0.03);
-  --shadow-float: 0 14px 34px -8px rgb(27 26 24 / 0.12), 0 4px 12px -2px rgb(27 26 24 / 0.05);
+  --shadow-popover: 0 10px 30px -6px rgb(28 26 23 / 0.11), 0 2px 8px rgb(28 26 23 / 0.05);
+  --shadow-raise: 0 1px 2px 0 rgb(28 26 23 / 0.04), 0 1px 3px 0 rgb(28 26 23 / 0.03);
+  --shadow-float: 0 14px 34px -8px rgb(28 26 23 / 0.13), 0 4px 12px -2px rgb(28 26 23 / 0.05);
 
   color-scheme: light;
 }
@@ -82,16 +82,16 @@
    Warm alabaster base with calm emerald accent.
    ============================================================ */
 .theme-teal {
-  --bg: #f6f6f2;
-  --bg-sidebar: #edece6;
-  --fg: #1b1a18;
-  --fg-muted: #555650;
-  --fg-subtle: #63655e;
-  --surface: #ffffff;
-  --surface-hover: #e6e5de;
-  --surface-active: #dad9d0;
-  --border: #dddcd4;
-  --border-strong: #b6b6ab;
+  --bg: #f1eee5;
+  --bg-sidebar: #e9e5da;
+  --fg: #1c1a17;
+  --fg-muted: #54524a;
+  --fg-subtle: #646158;
+  --surface: #f9f7f1;
+  --surface-hover: #e5e0d4;
+  --surface-active: #dad4c6;
+  --border: #dad5c9;
+  --border-strong: #b6b0a2;
   --primary: #047857;
   --primary-hover: #065f46;
   --primary-fg: #ffffff;
@@ -120,16 +120,16 @@
    Warm alabaster studio base with studio indigo accent.
    ============================================================ */
 .theme-violet {
-  --bg: #f6f5f2;
-  --bg-sidebar: #eeece7;
-  --fg: #1b1a18;
-  --fg-muted: #565450;
-  --fg-subtle: #65625d;
-  --surface: #ffffff;
-  --surface-hover: #e7e5df;
-  --surface-active: #dcd9d1;
-  --border: #dedcd6;
-  --border-strong: #b8b5ad;
+  --bg: #f2eee7;
+  --bg-sidebar: #eae5dc;
+  --fg: #1c1a18;
+  --fg-muted: #56524d;
+  --fg-subtle: #67625b;
+  --surface: #faf7f2;
+  --surface-hover: #e6e0d5;
+  --surface-active: #dbd4c7;
+  --border: #dcd5ca;
+  --border-strong: #b8b0a3;
   --primary: #4f46e5;
   --primary-hover: #4338ca;
   --primary-fg: #ffffff;
@@ -158,16 +158,16 @@
    Warm gallery neutral with rich crimson accent.
    ============================================================ */
 .theme-rose {
-  --bg: #f7f5f3;
-  --bg-sidebar: #f1ece9;
-  --fg: #1b1918;
-  --fg-muted: #595351;
-  --fg-subtle: #68615e;
-  --surface: #ffffff;
-  --surface-hover: #ebe4e0;
-  --surface-active: #e0d7d2;
-  --border: #e3dcd8;
-  --border-strong: #bfb4ae;
+  --bg: #f3ede7;
+  --bg-sidebar: #ebe4dc;
+  --fg: #1c1918;
+  --fg-muted: #59524e;
+  --fg-subtle: #6a615c;
+  --surface: #fbf7f2;
+  --surface-hover: #e8ded5;
+  --surface-active: #ded2c7;
+  --border: #dfd5cc;
+  --border-strong: #bdb0a5;
   --primary: #be123c;
   --primary-hover: #9f1239;
   --primary-fg: #ffffff;
@@ -196,16 +196,16 @@
    Warm architectural ivory with rich bronze accent.
    ============================================================ */
 .theme-amber {
-  --bg: #f7f4ee;
-  --bg-sidebar: #efeae0;
-  --fg: #1c1917;
-  --fg-muted: #59534c;
-  --fg-subtle: #696159;
-  --surface: #ffffff;
-  --surface-hover: #e8e1d4;
-  --surface-active: #ddd4c3;
-  --border: #e2dbd0;
-  --border-strong: #bfb4a4;
+  --bg: #f3ede2;
+  --bg-sidebar: #ebe3d4;
+  --fg: #1c1916;
+  --fg-muted: #595248;
+  --fg-subtle: #696055;
+  --surface: #fbf6ec;
+  --surface-hover: #e7decb;
+  --surface-active: #dcd0ba;
+  --border: #ded4c2;
+  --border-strong: #bcb09c;
   --primary: #92400e;
   --primary-hover: #78350f;
   --primary-fg: #ffffff;
@@ -234,16 +234,16 @@
    Warm parchment base with terracotta coral accent.
    ============================================================ */
 .theme-slate {
-  --bg: #f7f5f2;
-  --bg-sidebar: #f0ebe6;
+  --bg: #f3ede6;
+  --bg-sidebar: #ebe3da;
   --fg: #1c1917;
-  --fg-muted: #59534e;
-  --fg-subtle: #69615b;
-  --surface: #ffffff;
-  --surface-hover: #e8e1da;
-  --surface-active: #ddd4ca;
-  --border: #e3dcd5;
-  --border-strong: #bfb4aa;
+  --fg-muted: #59524b;
+  --fg-subtle: #696159;
+  --surface: #fbf7f0;
+  --surface-hover: #e7ded3;
+  --surface-active: #dcd0c2;
+  --border: #dfd5c9;
+  --border-strong: #bdb1a3;
   --primary: #c2410c;
   --primary-hover: #9a3412;
   --primary-fg: #ffffff;
